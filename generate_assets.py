@@ -981,7 +981,7 @@ def generate_multi_shot_ai_images(
 # -------------------------------------------------------------
 from audio_engine import generate_kokoro_audio, KOKORO_AVAILABLE
 
-def _fit_long_narration_to_target(audio_paths: list, word_timings: list, target_seconds: float = 205.0) -> float:
+def _fit_long_narration_to_target(audio_paths: list, word_timings: list, target_seconds: float = 540.0) -> float:
     """Keep long-form narration inside the production duration target.
 
     The Make payload can occasionally contain a perfectly valid story whose
@@ -1601,7 +1601,7 @@ async def process():
     # Target 205s here so the per-scene render padding still leaves headroom
     # for the final Remotion composition without weakening media QC.
     long_audio_paths = [f"public/audio/chunk_{i + 1}.mp3" for i in range(len(long_scenes))]
-    _fit_long_narration_to_target(long_audio_paths, long_word_timings, target_seconds=205.0)
+    _fit_long_narration_to_target(long_audio_paths, long_word_timings, target_seconds=540.0)
 
     # 4b. Sound-Effect Layer (BOTH Long video and Shorts now carry an
     # optional soundEffect field - Shorts previously had none at all in the
