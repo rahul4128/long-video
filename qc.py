@@ -16,13 +16,13 @@ def check(path, kind):
     duration = float(p.get("format", {}).get("duration", 0) or 0)
     p["duration"] = duration
 
-    # The current production target is a compact 3-minute long-form episode.
-    # Keep a little tolerance around the 2:30–3:30 content target so a bad
-    # timing/render regression cannot silently ship a padded 5–10 minute file.
+    # Long-form watch-hour strategy: accept a genuine 6–10 minute episode.
+    # This is a media-level guard only; script QA separately checks narration
+    # length and story quality so runtime cannot be inflated with padding.
     if kind == "video" and path.endswith("final_video.mp4"):
-        p["durationTargetOk"] = 150 <= duration <= 210
+        p["durationTargetOk"] = 360 <= duration <= 600
         if not p["durationTargetOk"]:
-            p["durationTargetError"] = "long video outside 150–210 second target"
+            p["durationTargetError"] = "long video outside 360–600 second (6–10 minute) target"
 
     has_kind = any(s.get("codec_type") == kind for s in streams)
     # Still images (thumbnails) legitimately have no media duration in
