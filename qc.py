@@ -7,8 +7,8 @@ Long and Short files must match rendered scene timings and their own duration/wo
    narration length + scene padding, exactly what Remotion renders),
    +/- 10 % (min 3 s). Catches cut-off, padded or frozen renders.
 2. Story-length check uses both narration words and final runtime:
-     long  : 360–430 words; approximately 3 minutes
-     Short : fail < 15 or > 200 words; target 70–110 and 25–60 seconds
+     long  : 700–1,200 words and 360–600 seconds (6–10 minutes)
+     Short : 70–110 words and 25–60 seconds
 3. Final videos must have an audio track; thumbnails need real dimensions.
 """
 import json, os, subprocess, sys
@@ -42,11 +42,11 @@ def expected_seconds(props_path):
 
 # path -> (props file, label, word fail min, word fail max, word warn min, word warn max)
 DURATION_RULES = {
-    LONG_PATH: ("public/props.json", "long video", 360, 430, 360, 430),
-    SHORTS_PATH: ("public/props_shorts.json", "Short", 15, 200, 70, 110),
+    LONG_PATH: ("public/props.json", "long video", 700, 1200, 700, 1200),
+    SHORTS_PATH: ("public/props_shorts.json", "Short", 70, 110, 70, 110),
 }
 ABSOLUTE_DURATION_SECONDS = {
-    LONG_PATH: (150, 210),  # approximately 3 minutes
+    LONG_PATH: (360, 600),  # 6–10 minutes
     SHORTS_PATH: (25, 60),  # one standalone 35–55 second Short, with small timing tolerance
 }
 
