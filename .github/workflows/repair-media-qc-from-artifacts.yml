@@ -45,24 +45,32 @@ jobs:
         with:
           name: generated-assets-${{ inputs.source_run_id }}
           path: .
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download original Shorts render and audio audit
         uses: actions/download-artifact@v7
         with:
           name: devotional-shorts-${{ inputs.source_run_id }}
           path: out
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download original Long thumbnail
         uses: actions/download-artifact@v7
         with:
           name: devotional-thumbnail-${{ inputs.source_run_id }}
           path: out
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download original Shorts thumbnail
         uses: actions/download-artifact@v7
         with:
           name: devotional-thumbnail-shorts-${{ inputs.source_run_id }}
           path: out
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
