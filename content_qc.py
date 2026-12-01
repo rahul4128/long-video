@@ -1,7 +1,7 @@
-"""Pre-render content quality gate for short-form devotional episodes.
+"""Pre-render quality gate for long-form devotional episodes and paired Shorts.
 
-This is intentionally heuristic: it catches structural problems before spending
-GitHub Actions time on media generation, but it does not claim to predict views.
+This gate enforces script structure, narration length, and metadata enums before
+spending GitHub Actions time on asset generation. It does not predict views.
 """
 import json, os, re, sys
 
@@ -74,7 +74,7 @@ def validate_payload(payload):
     if festival_priority in ("high", "medium") and not meta.get("festival_angle"):
         warnings.append("festival_priority_without_festival_angle")
     if content_role not in ("discovery", "retention", "conversion", "loyalty", "authority"):
-        warnings.append("missing_or_invalid_content_role")
+        issues.append("missing_or_invalid_content_role")
     if not experiment_hypothesis:
         warnings.append("missing_experiment_hypothesis")
     if not next_episode_angle:
@@ -89,6 +89,8 @@ def validate_payload(payload):
         warnings.append("missing_long_video_continuation")
     if cta and not any(token in cta for token in ("सब्सक्राइब", "subscribe", "कमेंट", "comment", "share", "शेयर")):
         warnings.append("cta_has_no_engagement_or_subscribe_signal")
+    if len(scenes) != 6:
+        issues.append(f"long_scene_count_must_be_exactly_6_got_{len(scenes)}")
     if scenes:
         texts = [_norm(s.get("text") or s.get("narration_chunk")) for s in scenes]
         empty = sum(not t for t in texts)
@@ -109,20 +111,30 @@ def validate_payload(payload):
         ]
         if strict_missing:
             issues.append("strict_visual_scene_missing_entity:" + ",".join(strict_missing))
-        if len(scenes) < 5:
-            warnings.append("fewer_than_5_scenes_for_3_minute_format")
-        if len(scenes) > 12:
-            warnings.append("too_many_scenes_for_3_minute_format")
+        long_word_count = sum(len(t.split()) for t in texts)
+        if not 700 <= long_word_count <= 1200:
+            issues.append(f"long_word_count_outside_700_1200_got_{long_word_count}")
+
+    shorts = payload.get("shorts") or {}
+    short_scenes = shorts.get("scenes") or []
+    if len(short_scenes) != 5:
+        issues.append(f"short_scene_count_must_be_exactly_5_got_{len(short_scenes)}")
+    short_texts = [_norm(s.get("text") or s.get("narration_chunk")) for s in short_scenes]
+    short_word_count = sum(len(t.split()) for t in short_texts)
+    if not 70 <= short_word_count <= 110:
+        issues.append(f"short_word_count_outside_70_110_got_{short_word_count}")
+    if any(not t for t in short_texts):
+        issues.append("short_scene_missing_narration")
 
     # Growth-oriented packaging/originality guardrails. These are warnings rather than
     # hard failures so a legitimate episode is never blocked solely by metadata.
     all_scene_text = " ".join(_norm(s.get("text") or s.get("narration_chunk")) for s in scenes)
     if all_scene_text:
         words = all_scene_text.split()
-        if len(words) > 520:
-            warnings.append("narration_over_520_words")
-        if len(words) < 280:
-            warnings.append("narration_under_280_words")
+        if len(words) > 1200:
+            warnings.append("narration_over_1200_words")
+        if len(words) < 700:
+            warnings.append("narration_under_700_words")
         # Repeated long phrases are a useful proxy for templated/mass-produced narration.
         ngrams = {}
         for i in range(max(0, len(words) - 5)):
