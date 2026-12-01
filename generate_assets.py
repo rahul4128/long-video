@@ -4344,13 +4344,11 @@ async def process():
     long_word_timings = audio_word_timings[:len(long_scenes)]
     shorts_word_timings = audio_word_timings[len(long_scenes):]
 
-    # Keep the long-form narration inside the 150-210s production window.
-    # Target 205s here so the per-scene render padding still leaves headroom
-    # for the final Remotion composition without weakening media QC.
+    # Preserve natural Hindi narration pace for the 6–10 minute Long format.
+    # The function measures duration only; media QC fails any result outside
+    # 360–600 seconds rather than speeding up speech or padding the timeline.
     long_audio_paths = [f"public/audio/chunk_{i + 1}.mp3" for i in range(len(long_scenes))]
-    # 240 s (top of the 2-4 min target): the calm Kokoro pace is kept as-is for a
-    # normal-length story; only an unusually long script gets a gentle (<=8%) trim.
-    _fit_long_narration_to_target(long_audio_paths, long_word_timings, target_seconds=240.0)
+    _fit_long_narration_to_target(long_audio_paths, long_word_timings, target_seconds=540.0)
 
     # 4b. Phase-6 Beat-Level Sound-Effect Layer.
     # Resolve each unique cue once, then Scene.tsx schedules the shared file
