@@ -1,11 +1,13 @@
 name: One-time current payload replay
 
-# One-time bridge for the approved production payload captured in Make-dispatched run 41591213572.
-# This does not call Make or Gemini; it reuses the exact current Tulsi Vivah payload.
-
+# Manual-only recovery helper. Never dispatch a stale story on every branch push.
 on:
-  push:
-    branches: [visual-director-v2]
+  workflow_dispatch:
+    inputs:
+      reuse_run_id:
+        description: "GitHub Actions run ID containing an approved-story artifact"
+        required: true
+        type: string
 
 jobs:
   dispatch-current:
@@ -14,17 +16,31 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Dispatch current approved production payload
+      - name: Validate source run has the approved story artifact
         env:
           GH_TOKEN: ${{ github.token }}
+          ORIGINAL_RUN: ${{ inputs.reuse_run_id }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ORIGINAL_RUN" =~ ^[0-9]{4,20}$ ]]; then
+            echo "::error::reuse_run_id must be a numeric GitHub Actions run ID"
+            exit 1
+          fi
+          gh run download "$ORIGINAL_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name "approved-story-$ORIGINAL_RUN" --dir "$RUNNER_TEMP/approved-story"
+
+      - name: Dispatch review-only render from the verified story
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGINAL_RUN: ${{ inputs.reuse_run_id }}
         run: |
           set -euo pipefail
           gh workflow run render.yml \
             --repo "$GITHUB_REPOSITORY" \
             --ref visual-director-v2 \
-            -f reuse_run_id=41591213572 \
+            -f reuse_run_id="$ORIGINAL_RUN" \
             -f use_canva_images=true \
             -f tts_engine=gemini \
             -f pipeline=canva-updated-flow \
             -f review_approved=false
-          echo "Dispatched render.yml using current Make-approved payload from run 41591213572."
+          echo "Dispatched a review-only render from verified approved story run $ORIGINAL_RUN."
