@@ -1,4 +1,4 @@
-"""Regression tests for the approximately 3-minute Long content contract."""
+"""Regression tests for the 6–10-minute Long and standalone Short contract."""
 import unittest
 
 from content_qc import validate_payload
@@ -8,7 +8,8 @@ def _scene_text(count, marker):
     return " ".join([f"कथा{marker}"] * count)
 
 
-def _payload(long_counts):
+def _payload(long_counts, short_counts=None, content_role="retention"):
+    short_counts = short_counts or [18, 18, 18, 18, 18]
     return {
         "long_video": {
             "scenes": [
@@ -18,43 +19,65 @@ def _payload(long_counts):
         },
         "shorts": {
             "scenes": [
-                {"text": " ".join([f"शॉर्ट{index}"] * 14)}
-                for index in range(1, 6)
+                {"text": _scene_text(count, index)}
+                for index, count in enumerate(short_counts, start=1)
             ]
         },
         "seo_metadata": {
-            "long_video_title": "तीन मिनट की भक्ति कथा"
+            "long_video_title": "अभिमन्यु की चक्रव्यूह कथा",
+            "long_video_description": "महाभारत की कथा",
+            "tags": ["महाभारत"],
+            "hashtags": ["#महाभारत"],
         },
-        "thumbnail": {},
-        "_meta": {},
+        "thumbnail": {"thumbnailText": "अकेला अभिमन्यु"},
+        "_meta": {
+            "content_role": content_role,
+            "entertainment_angle": "नैतिक संघर्ष",
+            "fun_with_fact_angle": "महाभारत प्रसंग",
+            "experiment_hypothesis": "कथा आधारित प्रस्तुति",
+            "next_episode_angle": "अगला प्रसंग",
+            "retention_adaptation": "हर दृश्य में नया मोड़",
+            "experiment_id": "test_episode_01",
+            "shorts_funnel_hook": "अभिमन्यु का निर्णय",
+            "long_video_continuation": "पूरी कथा देखें",
+            "festival_priority": "low",
+        },
     }
 
 
-class ThreeMinuteLongContentQCTests(unittest.TestCase):
-    def test_accepts_six_scenes_and_360_words(self):
-        report = validate_payload(_payload([60, 60, 60, 60, 60, 60]))
+class LongAndShortContentQCTests(unittest.TestCase):
+    def test_accepts_six_scenes_and_780_words_with_90_word_short(self):
+        report = validate_payload(_payload([130] * 6))
         self.assertTrue(report["ok"], report["issues"])
-        self.assertEqual(report["longNarrationWords"], 360)
-        self.assertEqual(report["shortNarrationWords"], 70)
-        self.assertEqual(report["targetLongMinutes"], 3)
-        self.assertEqual(report["targetLongSeconds"], [150, 210])
+        self.assertEqual(report["longNarrationWords"], 780)
+        self.assertEqual(report["shortNarrationWords"], 90)
+        self.assertEqual(report["targetLongMinutes"], [6, 10])
+        self.assertEqual(report["targetLongSeconds"], [360, 600])
 
-    def test_rejects_total_below_330_words(self):
-        report = validate_payload(_payload([54, 54, 54, 54, 54, 54]))
+    def test_rejects_long_below_700_words(self):
+        report = validate_payload(_payload([94] * 6))
         self.assertFalse(report["ok"])
-        self.assertTrue(any("long_narration_outside_330_430_words" in x for x in report["issues"]))
+        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
 
-    def test_rejects_total_above_430_words(self):
-        report = validate_payload(_payload([72, 72, 72, 72, 72, 72]))
+    def test_rejects_long_above_1200_words(self):
+        report = validate_payload(_payload([201] * 6))
         self.assertFalse(report["ok"])
-        self.assertTrue(any("long_narration_outside_330_430_words" in x for x in report["issues"]))
+        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
 
-    def test_allows_uneven_scene_lengths_when_total_contract_is_valid(self):
-        # Current production QC intentionally enforces the overall narration
-        # range, not a brittle 55-75-word requirement on every scene.
-        report = validate_payload(_payload([54, 66, 60, 60, 60, 60]))
-        self.assertEqual(report["longNarrationWords"], 360)
-        self.assertTrue(report["ok"], report["issues"])
+    def test_rejects_invalid_content_role(self):
+        report = validate_payload(_payload([130] * 6, content_role="LONGFORM_HERO"))
+        self.assertFalse(report["ok"])
+        self.assertIn("missing_or_invalid_content_role", report["issues"])
+
+    def test_rejects_short_outside_70_to_110_words(self):
+        report = validate_payload(_payload([130] * 6, short_counts=[10] * 5))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("short_narration_outside_70_110_words" in x for x in report["issues"]))
+
+    def test_rejects_wrong_scene_counts(self):
+        report = validate_payload(_payload([156] * 5))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("long_scene_count_must_be_6" in x for x in report["issues"]))
 
 
 if __name__ == "__main__":
