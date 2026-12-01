@@ -1,71 +1,73 @@
-"""Pre-render content-QC tests for the 8–12 minute Long + Short pair."""
+"""Regression tests for the 6–10-minute Long and standalone Short contract."""
 import unittest
 
 from content_qc import validate_payload
 
 
-def payload(long_words_per_scene=180, short_words_per_scene=18, short_scene_count=5):
-    long_scenes = []
-    for index in range(6):
-        text = " ".join([f"दृश्य{index + 1}"] + ["कथा"] * (long_words_per_scene - 1))
-        long_scenes.append({"text": text, "mediaType": "ai_image", "imagePrompt": "एक ही कथा का सटीक दृश्य"})
-    short_scenes = [
-        {"text": " ".join(["प्रसंग"] * short_words_per_scene)}
-        for _ in range(short_scene_count)
-    ]
+def _scene_text(count, marker):
+    return " ".join([f"कथा{marker}"] * count)
+
+
+def _payload(long_counts, short_counts=None, content_role="retention"):
+    short_counts = short_counts or [18, 18, 18, 18, 18]
     return {
-        "long_video": {"scenes": long_scenes},
-        "shorts": {"scenes": short_scenes},
+        "long_video": {"scenes": [{"text": _scene_text(count, index)} for index, count in enumerate(long_counts, 1)]},
+        "shorts": {"scenes": [{"text": _scene_text(count, index)} for index, count in enumerate(short_counts, 1)]},
         "seo_metadata": {
-            "long_video_title": "पौराणिक कथा का अनसुना प्रसंग",
-            "shorts_title": "इस कथा में आगे क्या हुआ?",
-            "long_video_description": "यह कथा एक खास सवाल का जवाब देती है।",
-            "shorts_description": "इस छोटे प्रसंग का जवाब सुनिए।",
-            "tags": ["puranik katha", "hindi mythology"],
-            "hashtags": ["#Mythology", "#Katha"],
-            "thumbnailText": "अनसुना प्रसंग",
-            "titleVariants": ["पहला शीर्षक", "दूसरा शीर्षक", "तीसरा शीर्षक"],
-            "thumbnailConcepts": [
-                {"visualSubject": "पात्र", "emotionAction": "आश्चर्य", "composition": "क्लोजअप", "text": "अनसुना प्रसंग"}
-                for _ in range(3)
-            ],
-            "primaryKeyword": "puranik katha",
-            "secondaryKeywords": ["hindi mythology", "ancient story", "devotional story", "puran", "katha"],
-            "cta": "आपकी राय क्या है? कमेंट में बताइए।",
+            "long_video_title": "अभिमन्यु की चक्रव्यूह कथा",
+            "long_video_description": "महाभारत की कथा",
+            "tags": ["महाभारत"],
+            "hashtags": ["#महाभारत"],
         },
+        "thumbnail": {"thumbnailText": "अकेला अभिमन्यु"},
         "_meta": {
-            "content_role": "discovery",
-            "experiment_hypothesis": "एक नया कथा-कोण दर्शकों को रोकेगा।",
-            "next_episode_angle": "अगला संबंधित प्रसंग",
-            "retention_adaptation": "हर दृश्य में नया खुलासा",
-            "experiment_id": "test_episode_1",
-            "shorts_funnel_hook": "इस कथा का जवाब",
-            "long_video_continuation": "पूरी कथा का गहरा अर्थ",
-            "entertainment_angle": "कथा में भावनात्मक मोड़",
-            "fun_with_fact_angle": "दिलचस्प सांस्कृतिक संदर्भ",
-            "decisionBasis": "PLAYLIST_NAME=पौराणिक कथाएँ और अनसुने प्रसंग | Hindi Mythology Stories",
+            "content_role": content_role,
+            "entertainment_angle": "नैतिक संघर्ष",
+            "fun_with_fact_angle": "महाभारत प्रसंग",
+            "experiment_hypothesis": "कथा आधारित प्रस्तुति",
+            "next_episode_angle": "अगला प्रसंग",
+            "retention_adaptation": "हर दृश्य में नया मोड़",
+            "experiment_id": "test_episode_01",
+            "shorts_funnel_hook": "अभिमन्यु का निर्णय",
+            "long_video_continuation": "पूरी कथा देखें",
+            "festival_priority": "low",
         },
-        "thumbnail": {"thumbnailText": "अनसुना प्रसंग"},
     }
 
 
-class ContentLengthTests(unittest.TestCase):
-    def test_1080_word_long_and_90_word_short_pass_length_gates(self):
-        report = validate_payload(payload())
+class LongAndShortContentQCTests(unittest.TestCase):
+    def test_accepts_six_scenes_and_780_words_with_90_word_short(self):
+        report = validate_payload(_payload([130] * 6))
         self.assertTrue(report["ok"], report["issues"])
-        self.assertEqual(report["longNarrationWords"], 1080)
+        self.assertEqual(report["longNarrationWords"], 780)
         self.assertEqual(report["shortNarrationWords"], 90)
-        self.assertEqual(report["targetLongMinutes"], [8, 12])
+        self.assertEqual(report["targetLongMinutes"], [6, 10])
+        self.assertEqual(report["targetLongSeconds"], [360, 600])
 
-    def test_short_must_have_exactly_five_scenes(self):
-        report = validate_payload(payload(short_scene_count=4))
+    def test_rejects_long_below_700_words(self):
+        report = validate_payload(_payload([94] * 6))
         self.assertFalse(report["ok"])
-        self.assertIn("short_scene_count_must_be_5:4", report["issues"])
+        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
 
-    def test_long_below_900_words_is_blocked(self):
-        report = validate_payload(payload(long_words_per_scene=100))
+    def test_rejects_long_above_1200_words(self):
+        report = validate_payload(_payload([201] * 6))
         self.assertFalse(report["ok"])
-        self.assertIn("long_narration_too_short:600_words_minimum_900", report["issues"])
+        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
+
+    def test_rejects_invalid_content_role(self):
+        report = validate_payload(_payload([130] * 6, content_role="LONGFORM_HERO"))
+        self.assertFalse(report["ok"])
+        self.assertIn("missing_or_invalid_content_role", report["issues"])
+
+    def test_rejects_short_outside_70_to_110_words(self):
+        report = validate_payload(_payload([130] * 6, short_counts=[10] * 5))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("short_narration_outside_70_110" in x for x in report["issues"]))
+
+    def test_rejects_wrong_scene_counts(self):
+        report = validate_payload(_payload([156] * 5))
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("long_scene_count_must_be_exactly_6" in x for x in report["issues"]))
 
 
 if __name__ == "__main__":
