@@ -1,4 +1,4 @@
-"""Pre-render content quality gate for approximately 3-minute Long + standalone Short devotional episodes.
+"""Pre-render content quality gate for 6–10-minute Long + standalone Short devotional episodes.
 
 This is intentionally heuristic: it catches structural problems before spending
 GitHub Actions time on media generation, but it does not claim to predict views.
@@ -135,15 +135,9 @@ def validate_payload(payload):
         warnings.append("missing_fun_with_fact_angle")
     if festival_priority in ("high", "medium") and not meta.get("festival_angle"):
         warnings.append("festival_priority_without_festival_angle")
-    # Content-role values are authored strategy labels, not a closed enum.
-    # Keep the core taxonomy while accepting the explicit exploratory role
-    # produced by the current Visual Director / Make pipeline.
-    valid_content_roles = {
-        "discovery", "retention", "conversion", "loyalty", "authority",
-        "primary_long_and_short_explorer", "educational_presenter",
-    }
+    valid_content_roles = {"discovery", "retention", "conversion", "loyalty", "authority"}
     if content_role not in valid_content_roles:
-        warnings.append("missing_or_invalid_content_role")
+        issues.append("missing_or_invalid_content_role")
     if not experiment_hypothesis:
         warnings.append("missing_experiment_hypothesis")
     if not next_episode_angle:
@@ -184,8 +178,8 @@ def validate_payload(payload):
     words = all_scene_text.split() if all_scene_text else []
     short_words = sum(len(str(scene.get("text") or scene.get("narration_chunk") or "").split()) for scene in shorts_scenes)
     if all_scene_text:
-        if not (330 <= len(words) <= 430):
-            issues.append(f"long_narration_outside_330_430_words:{len(words)}")
+        if not (700 <= len(words) <= 1200):
+            issues.append(f"long_narration_outside_700_1200_words:{len(words)}")
         ngrams = {}
         for i in range(max(0, len(words) - 5)):
             gram = " ".join(words[i:i+6])
@@ -194,10 +188,8 @@ def validate_payload(payload):
         if repeated_ngrams >= 3:
             warnings.append("repeated_six_word_phrases_detected")
     if shorts_scenes:
-        if short_words < 50 or short_words > 150:
-            issues.append(f"short_narration_outside_50_150_words:{short_words}")
-        elif not (70 <= short_words <= 110):
-            warnings.append(f"short_narration_outside_70_110_target:{short_words}")
+        if not (70 <= short_words <= 110):
+            issues.append(f"short_narration_outside_70_110_words:{short_words}")
 
     filler = ("आज की इस वीडियो में", "नमस्कार दोस्तों", "स्वागत है दोस्तों", "इस वीडियो में हम जानेंगे", "आज हम जानेंगे")
     if any(x in _norm(s.get("text")) for s in scenes for x in filler):
@@ -215,8 +207,8 @@ def validate_payload(payload):
         "shortSceneCount": len(shorts_scenes),
         "longNarrationWords": len(all_scene_text.split()) if all_scene_text else 0,
         "shortNarrationWords": short_words,
-        "targetLongMinutes": 3,
-        "targetLongSeconds": [150, 210],
+        "targetLongMinutes": [6, 10],
+        "targetLongSeconds": [360, 600],
         "hasHindi": any(DEVANAGARI.search(str(s.get("text") or "")) for s in scenes),
         "entertainmentAngle": entertainment_angle,
         "festivalPriority": festival_priority,
