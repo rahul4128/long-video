@@ -982,53 +982,28 @@ def generate_multi_shot_ai_images(
 from audio_engine import generate_kokoro_audio, KOKORO_AVAILABLE
 
 def _fit_long_narration_to_target(audio_paths: list, word_timings: list, target_seconds: float = 540.0) -> float:
-    """Keep long-form narration inside the production duration target.
+    """Measure natural narration duration without speeding up the voice.
 
-    The Make payload can occasionally contain a perfectly valid story whose
-    generated narration is longer than the 150-210s production window. Rather
-    than rendering a >210s file and failing QC, speed the narration uniformly
-    with FFmpeg's atempo filter (pitch-preserving), then scale the word
-    timestamps by the same factor so subtitles stay synchronized.
+    Long-form watch-hour quality depends on understandable, natural Hindi
+    delivery. Never time-compress narration to force a target runtime. The
+    final media QC enforces the 360–600 second range; if natural narration
+    falls outside it, the workflow should fail and the script should be
+    revised rather than altering speech speed.
     """
-    durations = [get_audio_duration(path) for path in audio_paths if os.path.exists(path)]
+    durations = [
+        get_audio_duration(path)
+        for path in audio_paths
+        if os.path.exists(path)
+    ]
     total = sum(durations)
-    if total <= target_seconds or total <= 0:
-        return total
-
-    factor = min(2.0, max(1.0, total / target_seconds))
-    print(
-        f"🎚️ Long narration is {total:.2f}s; fitting to {target_seconds:.0f}s "
-        f"with pitch-preserving {factor:.3f}x tempo.",
-        flush=True,
-    )
-
-    for path in audio_paths:
-        if not os.path.exists(path):
-            continue
-        temp_path = path + ".fit.mp3"
-        result = subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", path,
-                "-filter:a", f"atempo={factor:.6f}",
-                "-ar", "24000", "-ac", "1",
-                "-c:a", "libmp3lame", "-q:a", "3",
-                temp_path,
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+    if total > target_seconds:
+        print(
+            f"⚠️ Natural Long narration is {total:.2f}s "
+            f"(planning target {target_seconds:.0f}s); preserving original pace. "
+            "Final QC will enforce the 360–600s media range.",
+            flush=True,
         )
-        if result.returncode != 0 or not os.path.exists(temp_path):
-            raise RuntimeError(f"Failed to fit narration audio: {path}")
-        os.replace(temp_path, path)
-
-    for timings in word_timings:
-        if not timings:
-            continue
-        for cue in timings:
-            cue["start"] = round(float(cue.get("start", 0)) / factor, 3)
-            cue["end"] = round(float(cue.get("end", 0)) / factor, 3)
-
-    return sum(get_audio_duration(path) for path in audio_paths if os.path.exists(path))
+    return total
 
 
 def get_audio_duration(file_path: str) -> float:
