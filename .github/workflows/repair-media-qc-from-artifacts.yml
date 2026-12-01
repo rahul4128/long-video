@@ -1,0 +1,143 @@
+name: Repair Media QC from Existing Generated Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Failed render run ID whose generated-assets, Shorts and thumbnail artifacts should be reused"
+        required: true
+        type: string
+        default: "46615976763"
+      long_tail_hold_seconds:
+        description: "Extra final-scene visual/music hold to meet the 6-minute minimum (seconds)"
+        required: true
+        type: string
+        default: "8"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  repair-and-qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate source run and hold duration
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          HOLD_SECONDS: ${{ inputs.long_tail_hold_seconds }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]{4,20}$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
+          python - <<'PY'
+          import os
+          value=float(os.environ["HOLD_SECONDS"])
+          if not 6 <= value <= 15:
+              raise SystemExit("long_tail_hold_seconds must be between 6 and 15")
+          PY
+
+      - name: Checkout current branch
+        uses: actions/checkout@v7
+
+      - name: Download original generated assets (images, audio, props and metadata)
+        uses: actions/download-artifact@v7
+        with:
+          name: generated-assets-${{ inputs.source_run_id }}
+          path: .
+
+      - name: Download original Shorts render and audio audit
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-shorts-${{ inputs.source_run_id }}
+          path: out
+
+      - name: Download original Long thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-${{ inputs.source_run_id }}
+          path: out
+
+      - name: Download original Shorts thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-shorts-${{ inputs.source_run_id }}
+          path: out
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
+          pip install -r requirements.txt
+
+      - name: Extend final scene as an editorial hold using existing visuals and looping score
+        env:
+          HOLD_SECONDS: ${{ inputs.long_tail_hold_seconds }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path=Path("public/props.json")
+          data=json.loads(path.read_text(encoding="utf-8"))
+          scenes=data.get("scenes") or []
+          if len(scenes) != 6:
+              raise SystemExit(f"Expected 6 existing Long scenes, found {len(scenes)}")
+          hold=float(os.environ["HOLD_SECONDS"])
+          before=float(scenes[-1].get("durationInSeconds") or 0)
+          scenes[-1]["durationInSeconds"]=round(before+hold, 2)
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+          print(f"Extended existing final scene from {before:.2f}s to {scenes[-1]['durationInSeconds']:.2f}s; no narration, images, Canva or Gemini assets regenerated.")
+          PY
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Re-render Long video from existing generated assets
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          npx remotion render DevotionalComposition out/final_video.mp4 \
+            --props=public/props.json \
+            --concurrency=$(nproc) \
+            --codec=h264 \
+            --crf=21 \
+            --offthreadvideo-video-threads=2
+
+      - name: Master and verify repaired Long audio mix
+        run: |
+          python scripts/master_final_audio.py --input out/final_video.mp4 \
+            --output out/final_video.mastered.mp4 --report out/audio_master_long.json
+          mv -f out/final_video.mastered.mp4 out/final_video.mp4
+
+      - name: Verify final audio and all media QC
+        run: |
+          set -euo pipefail
+          python scripts/validate_final_audio.py
+          python qc.py
+
+      - name: Upload repaired review package
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: repaired-private-review-${{ github.run_id }}
+          path: |
+            out/final_video.mp4
+            out/final_video_shorts.mp4
+            out/thumbnail.jpg
+            out/thumbnail_shorts_final.jpg
+            out/audio_master_long.json
+            out/audio_master_shorts.json
+            out/qc_report.json
+          if-no-files-found: warn
+          retention-days: 14
