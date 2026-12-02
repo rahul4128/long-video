@@ -1028,6 +1028,24 @@ jobs:
           python scripts/youtube_pack.py
           cat out/youtube_pack.md >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: Upload private creator review bundle (videos + thumbnails + SEO)
+        uses: actions/upload-artifact@v7
+        with:
+          name: creator-review-${{ github.run_id }}
+          path: |
+            video/final_video.mp4
+            shorts/final_video_shorts.mp4
+            thumbnail_final/thumbnail.jpg
+            thumbnail_shorts_final/thumbnail_shorts_final.jpg
+            out/youtube_pack.md
+            assets/out/metadata.json
+            assets/out/editing_qc_report.json
+            assets/out/color_continuity_report.json
+            assets/out/spoken_hindi_report.json
+            assets/out/music_license_report.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create review-only draft release with video + thumbnail assets
         id: release
         env:
