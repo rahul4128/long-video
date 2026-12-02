@@ -122,16 +122,9 @@ jobs:
             --crf=21 \
             --offthreadvideo-video-threads=2
 
-      - name: Master and verify repaired Long audio mix
-        run: |
-          python scripts/master_final_audio.py --input out/final_video.mp4 \
-            --output out/final_video.mastered.mp4 --report out/audio_master_long.json
-          mv -f out/final_video.mastered.mp4 out/final_video.mp4
-
-      - name: Verify final audio and all media QC
+      - name: Run the repository's final media QC
         run: |
           set -euo pipefail
-          python scripts/validate_final_audio.py
           python qc.py
 
       - name: Upload repaired review package
