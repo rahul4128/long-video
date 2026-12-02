@@ -65,11 +65,11 @@ on:
         required: false
         type: string
       privacy:
-        description: 'YouTube privacy for this run: public, unlisted or private (use private/unlisted when you want to polish in Canva first)'
+        description: 'Review privacy only. Keep private until the creator manually approves publication.'
         required: false
         type: string
       review_approved:
-        description: 'Approve a QC-passed GitHub release package. YouTube auto-upload remains disabled unless YOUTUBE_AUTO_UPLOAD_ENABLED=true.'
+        description: 'Reserved for a future explicit publishing workflow. Normal Make renders must remain review-only.'
         required: false
         type: boolean
         default: false
@@ -124,7 +124,7 @@ jobs:
           NEW_PIPELINE: ${{ inputs.pipeline || 'canva-updated-flow' }}
           REPLAY_RUN_ID: ${{ inputs.reuse_run_id || '' }}
           STORY_FILE: ${{ inputs.story_file || '' }}
-          REVIEW_APPROVED: ${{ inputs.review_approved || 'false' }}
+          REVIEW_APPROVED: 'false'
           PUBLICATION_DATE_IST: ${{ inputs.publish_date_ist || '' }}
         run: python -m scripts.preflight_payload
 
@@ -1041,10 +1041,9 @@ jobs:
           RELEASE_ID=$(gh api "repos/${{ github.repository }}/releases" --paginate \
             --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)
           if [ -z "$RELEASE_ID" ]; then
+            # Always create a draft release. Neither Make payload values nor
+            # workflow inputs can make generated videos publicly downloadable.
             RELEASE_FLAGS=(--draft)
-            if [ "$REVIEW_APPROVED" = "true" ]; then
-              RELEASE_FLAGS=()
-            fi
             {
               cat out/youtube_pack.md 2>/dev/null || echo "_YouTube pack not generated._"
               echo
@@ -1092,13 +1091,10 @@ jobs:
           echo "thumb_url=$(echo "$JSON" | jq -r '.assets[] | select(.name=="thumbnail.jpg") | .browser_download_url')" >> "$GITHUB_OUTPUT"
           echo "shorts_thumb_url=$(echo "$JSON" | jq -r '.assets[] | select(.name=="thumbnail_shorts_final.jpg") | .browser_download_url')" >> "$GITHUB_OUTPUT"
 
-      # MANUAL-UPLOAD DEFAULT: notify the Make uploader only after an explicit
-      # repository-variable opt-in. The normal Make payload may approve a public
-      # GitHub release package, but that must not silently publish to YouTube.
-      # Enable YOUTUBE_AUTO_UPLOAD_ENABLED=true only if the creator later chooses
-      # to restore automated YouTube publishing.
-      - name: Optional YouTube auto-upload bridge (explicit opt-in only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.review_approved == true && vars.YOUTUBE_AUTO_UPLOAD_ENABLED == 'true' }}
+      # Publishing is intentionally disabled in this workflow. Review the
+      # private/draft artifacts, then use a separate creator-approved process.
+      - name: YouTube auto-upload disabled — manual approval required
+        if: always()
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_YOUTUBE_WEBHOOK_URL }}
           YOUTUBE_PRIVACY: ${{ inputs.privacy || 'private' }}
