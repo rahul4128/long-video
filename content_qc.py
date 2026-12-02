@@ -68,6 +68,8 @@ def validate_payload(payload):
     description = _norm(seo.get("long_video_description"))
     tags = seo.get("tags") or []
     hashtags = seo.get("hashtags") or []
+    instagram_short = str(seo.get("instagram_caption") or "").strip()
+    instagram_long = str(seo.get("instagram_long_caption") or "").strip()
     thumbnail = _as_dict(payload.get("thumbnail"))
     hook = _norm(thumbnail.get("thumbnailText") or seo.get("thumbnailText"))
     title_variants = seo.get("titleVariants") or []
@@ -207,6 +209,8 @@ def validate_payload(payload):
         "shortSceneCount": len(shorts_scenes),
         "longNarrationWords": len(all_scene_text.split()) if all_scene_text else 0,
         "shortNarrationWords": short_words,
+        "instagramShortCaptionChars": len(instagram_short),
+        "instagramLongCaptionChars": len(instagram_long),
         "targetLongMinutes": [6, 10],
         "targetLongSeconds": [360, 600],
         "hasHindi": any(DEVANAGARI.search(str(s.get("text") or "")) for s in scenes),
