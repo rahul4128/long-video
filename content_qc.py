@@ -113,6 +113,20 @@ def validate_payload(payload):
         warnings.append("missing_seo_tags")
     if not hashtags:
         warnings.append("missing_hashtags")
+    # Both Instagram formats are required before media credits are spent.
+    # Captions are English, episode-specific, and separate for Short vs Long.
+    if len(instagram_short) <= 80:
+        issues.append("instagram_short_caption_missing_or_too_short")
+    if len(instagram_long) <= 100:
+        issues.append("instagram_long_caption_missing_or_too_short")
+    if re.search(r"[\u0900-\u097F]", instagram_short):
+        issues.append("instagram_short_caption_must_be_english")
+    if re.search(r"[\u0900-\u097F]", instagram_long):
+        issues.append("instagram_long_caption_must_be_english")
+    if len(re.findall(r"(?<!\w)#[\w]+", instagram_short, flags=re.UNICODE)) < 3:
+        issues.append("instagram_short_caption_needs_episode_hashtags")
+    if len(re.findall(r"(?<!\w)#[\w]+", instagram_long, flags=re.UNICODE)) < 3:
+        issues.append("instagram_long_caption_needs_episode_hashtags")
     if len(hashtags) > 8:
         warnings.append("too_many_hashtags")
     if not hook:
