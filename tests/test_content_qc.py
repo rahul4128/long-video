@@ -76,6 +76,22 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(any("short_narration_outside_70_110_words" in x for x in report["issues"]))
 
+    def test_rejects_missing_instagram_seo_captions(self):
+        payload = _payload([130] * 6)
+        payload["seo_metadata"].pop("instagram_caption")
+        payload["seo_metadata"].pop("instagram_long_caption")
+        report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertIn("instagram_short_caption_missing_or_too_short", report["issues"])
+        self.assertIn("instagram_long_caption_missing_or_too_short", report["issues"])
+
+    def test_rejects_hindi_instagram_caption_when_english_is_required(self):
+        payload = _payload([130] * 6)
+        payload["seo_metadata"]["instagram_caption"] = "अभिमन्यु की कहानी #Abhimanyu #Mahabharat #Chakravyuh"
+        report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertIn("instagram_short_caption_must_be_english", report["issues"])
+
     def test_rejects_wrong_scene_counts(self):
         report = validate_payload(_payload([156] * 5))
         self.assertFalse(report["ok"])
