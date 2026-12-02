@@ -28,6 +28,8 @@ def _payload(long_counts, short_counts=None, content_role="retention"):
             "long_video_description": "महाभारत की कथा",
             "tags": ["महाभारत"],
             "hashtags": ["#महाभारत"],
+            "instagram_caption": "Abhimanyu enters the Chakravyuh, facing a battle that tests his courage and resolve. What would you have done in his place? #Abhimanyu #Mahabharat #Chakravyuh",
+            "instagram_long_caption": "Explore the full Abhimanyu Chakravyuh story from the Mahabharata, including the difficult decision, the battle, and the meaning of his courage. Which moment stands out to you? #Abhimanyu #Mahabharat #IndianMythology",
         },
         "thumbnail": {"thumbnailText": "अकेला अभिमन्यु"},
         "_meta": {
