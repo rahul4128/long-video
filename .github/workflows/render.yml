@@ -1092,68 +1092,7 @@ jobs:
           echo "shorts_thumb_url=$(echo "$JSON" | jq -r '.assets[] | select(.name=="thumbnail_shorts_final.jpg") | .browser_download_url')" >> "$GITHUB_OUTPUT"
 
       # Publishing is intentionally disabled in this workflow. Review the
-      # private/draft artifacts, then use a separate creator-approved process.
-      - name: YouTube auto-upload disabled — manual approval required
-        if: always()
-        env:
-          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_YOUTUBE_WEBHOOK_URL }}
-          YOUTUBE_PRIVACY: ${{ inputs.privacy || 'private' }}
-        run: |
-          set -euo pipefail
-          if [ -z "$MAKE_WEBHOOK_URL" ]; then
-            echo "::error::MAKE_YOUTUBE_WEBHOOK_URL is not set - render completed but videos were NOT uploaded to YouTube."
-            exit 1
-          fi
-          CANVA_JSON=$( [ -f out/canva_assets.json ] && cat out/canva_assets.json || echo '{}' )
-          jq -n \
-            --arg privacy "$YOUTUBE_PRIVACY" \
-            --argjson canva "$CANVA_JSON" \
-            --arg releaseTag "${{ steps.release.outputs.tag }}" \
-            --arg longUrl "${{ steps.assets.outputs.long_url }}" \
-            --arg shortsUrl "${{ steps.assets.outputs.shorts_url }}" \
-            --arg thumbUrl "${{ steps.assets.outputs.thumb_url }}" \
-            --arg shortsThumbUrl "${{ steps.assets.outputs.shorts_thumb_url }}" \
-            --slurpfile meta "assets/out/metadata.json" \
-            '
-              def normalize_tags:
-                reduce (. // [])[] as $raw
-                  ([]; ($raw | tostring | sub("^#+"; "") | gsub("\\s+"; "")) as $clean
-                    | if $clean == "" then .
-                      else (("#" + $clean) as $tag
-                        | if (map(ascii_downcase) | index($tag | ascii_downcase)) != null
-                          then . else . + [$tag] end)
-                      end);
-              def append_missing_tags($description; $hashtags):
-                ($description // "") as $desc
-                | ($hashtags | normalize_tags) as $tags
-                | ($tags | map(. as $tag
-                    | select(((($desc | ascii_downcase) | contains($tag | ascii_downcase)) | not)))) as $missing
-                | ($desc
-                    + (if (($desc | length) > 0) and (($missing | length) > 0) then "\n\n" else "" end)
-                    + ($missing | join(" ")));
-              {
-              releaseTag: $releaseTag,
-              privacyStatus: $privacy,
-              canva: {
-                designs: [($canva.designs // [])[] | {label, edit_url}],
-                assets: [($canva.assets // [])[] | {name, assetId, type}]
-              },
-              long_video: {
-                downloadUrl: $longUrl,
-                title: $meta[0].long_video_title,
-                description: append_missing_tags($meta[0].long_video_description // $meta[0].description // $meta[0].long_video_title; $meta[0].hashtags),
-                tags: ($meta[0].tags // [])
-              },
-              shorts: {
-                downloadUrl: $shortsUrl,
-                title: $meta[0].shorts_title,
-                description: append_missing_tags($meta[0].shorts_description // $meta[0].long_video_description // $meta[0].shorts_title // $meta[0].long_video_title; $meta[0].hashtags),
-                tags: ($meta[0].tags // []),
-                thumbnailUrl: $shortsThumbUrl
-              },
-              thumbnail: {
-                downloadUrl: $thumbUrl
-              }
-            }' > payload.json
-          curl -sS -f -X POST -H "Content-Type: application/json" \
-            --data @payload.json "$MAKE_WEBHOOK_URL"
+      # private draft release and Actions artifacts, then publish manually only
+      # after a separate explicit creator decision.
+      - name: Confirm manual-review-only completion
+        run: echo "QC passed. No YouTube or Instagram publishing was attempted."
