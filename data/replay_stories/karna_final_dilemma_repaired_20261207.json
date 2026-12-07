@@ -1,0 +1,295 @@
+{
+  "seo": {
+    "cta": "आपके अनुसार कठिन समय में सबसे बड़ा धर्म क्या होना चाहिए? कमेंट में अपनी राय जरूर बताएं।",
+    "chapterPlan": [
+      "युद्धभूमि का तनाव",
+      "रथ का पहिया और संकट",
+      "पूर्व के श्राप और वादे",
+      "अर्जुन और कर्ण का आमना-सामना",
+      "कर्ण का अंतिम संदेश",
+      "सार और निष्कर्ष"
+    ],
+    "thumbnailText": "कर्ण का धर्मसंकट",
+    "titleVariants": [
+      "महाभारत: कर्ण का अंतिम दिन और युद्ध का सबसे बड़ा धर्मसंकट",
+      "जब कर्ण के रथ का पहिया धंसा, तब युद्ध के मैदान में क्या हुआ?",
+      "कर्ण का अंतिम निर्णय: महाभारत के इस रहस्य को जानिए"
+    ],
+    "primaryKeyword": "Karna Mahabharat story",
+    "disclosureNeeded": true,
+    "secondaryKeywords": [
+      "Mahabharat episodes in Hindi",
+      "Karna death rationale",
+      "Hindu mythology moral lessons",
+      "Karna chariot wheel mystery"
+    ],
+    "thumbnailConcepts": [
+      {
+        "visualSubject": "Chariot wheel sinking in muddy battlefield",
+        "emotionAction": "Tension and solemn reflection",
+        "composition": "Close up on the stuck wheel with dramatic dusty lighting",
+        "text": "कर्ण का धर्मसंकट"
+      },
+      {
+        "visualSubject": "Karna holding his bow with determined gaze",
+        "emotionAction": "Heroic struggle against fate",
+        "composition": "Cinematic side profile under a cloudy sky",
+        "text": "रथ का पहिया"
+      },
+      {
+        "visualSubject": "A golden bow resting on ancient earth",
+        "emotionAction": "Quiet aftermath of a fierce battle",
+        "composition": "Wide landscape shot of the Kurukshetra field",
+        "text": "अंतिम क्षण"
+      }
+    ]
+  },
+  "_meta": {
+    "track": "B",
+    "category": "mythology_history",
+    "series_id": "mahabharat_dharma_neeti_series",
+    "qc_verdict": "PASS",
+    "content_role": "retention",
+    "decisionBasis": "CONTENT_BUCKET: MYTHOLOGY_STORY\nPLAYLIST_NAME: महाभारत: धर्म, कर्म और कथाएँ | Mahabharat Stories Hindi\nSERIES_NAME: महाभारत के अनसुने प्रसंग\nTARGET_AUDIENCE: पौराणिक कथाएँ और नैतिक dilemmas पसंद करने वाले दर्शक\nTOPIC_LONGEVITY: 30 दिन\nVIEWER_QUESTION: जब जीवन में सारे नियम टूट जाएं और परीक्षा सबसे कठिन हो, तब कर्ण ने अंतिम क्षणों में क्या निर्णय लिया?\nVIEWER_MOTIVATION: curiosity and deep ethical dilemma resolution\nEVENT_DATE: 2026-12-07\nPUBLISH_BEFORE: 2026-12-31\nDATE_SOURCE: Mahabharat Karna Parva\nHOOK_0_5S: जब युद्ध के नियमों को एक-एक करके तोड़ा जाने लगा, तब कर्ण के सामने सबसे बड़ा धर्मसंकट क्या था?\nRETENTION_BEATS: Battlefield tension -> The wheel sinking -> The burden of past promises and curses -> Arjuna's final engagement -> The philosophical resolution of duty under defeat.\nEMOTIONAL_PAYOFF: Deep understanding of Karna's final moments and duty without fatalistic dread.\nSUBSCRIBER_REASON: Thoughtful, source-grounded exploration of epic moral dilemmas.\nRELATED_NEXT_EPISODE: mahabharat_abhimanyu_chakravyuh_dilemma_2026_20261201\nANALYTICS_HYPOTHESIS: Structuring long-form Mahabharat narratives into 6 distinct philosophical acts will increase watch minutes.\nSOURCE_REFERENCES: Mahabharat Karna Parva traditional accounts.\nEDIT_STYLE=cinematic_devotional\nEDIT_STYLE_WHY=Reflecting epic battlefield drama and moral gravity through immersive narrative pacing.",
+    "experiment_id": "mahabharat_karna_final_dilemma_20261207",
+    "agent_critique": "HOOK: Strong battlefield dilemma; PAYOFF: Thoughtful resolution of Karna's final moments; SYNC: Visuals align with traditional Mahabharat descriptions; PACKAGING: Clear title and concise thumbnail; FACTS: Based on traditional Mahabharat Karna Parva accounts with standard epic poetic interpretation.",
+    "festival_angle": "NONE",
+    "festival_priority": "LOW",
+    "next_episode_angle": "अभिमन्यु और चक्रव्यूह के भीतर का वह सत्य जो कम लोग जानते हैं",
+    "shorts_funnel_hook": "जब युद्ध के सारे नियम टूट चुके थे, तब कर्ण के सामने सबसे बड़ा धर्मसंकट क्या था?",
+    "climax_scene_number": 5,
+    "entertainment_angle": "epic moral dilemma and deep character psychology",
+    "fun_with_fact_angle": "exploring the untold philosophical weight behind Karna's final battlefield choices",
+    "viewer_journey_next": "mahabharat_abhimanyu_series",
+    "retention_adaptation": "Open with the dramatic moment of the wheel sinking, establish the stakes immediately, and reveal the layers of past curses and moral choices progressively.",
+    "experiment_hypothesis": "Structuring long-form Mahabharat narratives into 6 distinct philosophical acts will increase average view duration and watch minutes compared to unpunctuated chronological summaries.",
+    "long_video_continuation": "An in-depth exploration of Karna's final battlefield moments, examining duty, friendship, and unfulfilled fairness across a structured narrative."
+  },
+  "shorts": {
+    "scenes": [
+      {
+        "text": "कुरुक्षेत्र के मैदान में जब कर्ण के रथ का पहिया अचानक कीचड़ में धंस गया, तब क्या हुआ था?",
+        "imagePrompt": "Vertical 9:16 shot of a chariot wheel stuck in mud on an ancient battlefield, dramatic lighting",
+        "videoSearchQuery": "chariot wheel stuck mud",
+        "visualEntities": [
+          "chariot wheel"
+        ],
+        "visualAttributes": [
+          "stuck",
+          "muddy",
+          "ancient"
+        ],
+        "visualStrict": true,
+        "soundEffect": "om_drone"
+      },
+      {
+        "text": "जीवन भर संघर्ष करने वाले कर्ण के सामने यह सबसे बड़ी परीक्षा का क्षण था।",
+        "imagePrompt": "Vertical 9:16 portrait of an ancient warrior standing beside his chariot, determined expression",
+        "videoSearchQuery": "warrior standing chariot",
+        "visualEntities": [
+          "warrior"
+        ],
+        "visualAttributes": [
+          "determined",
+          "ancient"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "पुराने श्राप और कठिन परिस्थितियों के बीच भी उन्होंने घबराने के बजाय स्थिति का सामना किया।",
+        "imagePrompt": "Vertical 9:16 close up of hands holding a traditional bow on a dusty battlefield",
+        "videoSearchQuery": "archer holding bow close",
+        "visualEntities": [
+          "bow"
+        ],
+        "visualAttributes": [
+          "ancient",
+          "dusty"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "अंतिम क्षणों में भी उन्होंने अपने दान और कर्तव्य के सिद्धांतों को नहीं छोड़ा।",
+        "imagePrompt": "Vertical 9:16 cinematic shot of golden hour light over an ancient Indian landscape",
+        "videoSearchQuery": "golden hour ancient landscape",
+        "visualEntities": [
+          "landscape"
+        ],
+        "visualAttributes": [
+          "golden",
+          "peaceful"
+        ],
+        "visualStrict": true,
+        "soundEffect": "flute_swell"
+      },
+      {
+        "text": "संकट में भी अडिग रहना ही कर्ण के जीवन का सबसे बड़ा संदेश है। ऐसी कहानियों के लिए जुड़ें रहें।",
+        "imagePrompt": "Vertical 9:16 peaceful ancient battlefield at sunset, glowing horizon",
+        "videoSearchQuery": "peaceful sunset horizon ancient",
+        "visualEntities": [
+          "horizon"
+        ],
+        "visualAttributes": [
+          "sunset",
+          "peaceful"
+        ],
+        "visualStrict": true,
+        "soundEffect": "temple_bell"
+      }
+    ]
+  },
+  "thumbnail": {
+    "imagePrompt": "Cinematic wide shot of the Kurukshetra battlefield at dusk, a chariot wheel half-sunk in dust and mud, dramatic warm lighting, highly detailed historical atmosphere, text-free",
+    "thumbnailText": "कर्ण का धर्मसंकट"
+  },
+  "long_video": {
+    "scenes": [
+      {
+        "text": "कुरुक्षेत्र के मैदान में धूल उड़ रही थी। चारों तरफ हथियारों की खनक और युद्ध का शोर गूंज रहा था। ऐसे भीषण माहौल में एक ऐसा पल आया जब महाभारत के सबसे बड़े योद्धा कर्ण का रथ अचानक रुक गया। उनके रथ का बायां पहिया कीचड़ में गहराई तक धंस चुका था। यह सामान्य तकनीकी रुकावट नहीं थी, बल्कि एक ऐसी परिस्थिति थी जिसने युद्ध की पूरी दिशा बदल दी। सोचिए, जब जीवन भर संघर्ष करने वाले इंसान के सामने अचानक सबसे कठिन परीक्षा आ जाए, तो वह क्या करेगा? यही वह मोड़ था जहां कर्ण के जीवन का सबसे बड़ा धर्मसंकट शुरू हुआ। इस दृश्य को केवल रथ के पहिये की घटना समझना पर्याप्त नहीं है। कहानी हमें उस योद्धा की स्थिति में ले जाती है जिसने जीवन भर सम्मान पाने की कोशिश की, लेकिन निर्णायक समय पर उसे अपने अतीत, मित्रता और युद्ध की कठोर वास्तविकता—तीनों का सामना करना पड़ा। यही सवाल दर्शक को कथा से जोड़े रखता है।",
+        "mediaType": "video",
+        "imagePrompt": "Cinematic wide shot of an ancient battlefield with dust rising, a chariot wheel stuck deep in the ground, dramatic lighting, 16:9",
+        "videoSearchQuery": "ancient battlefield dust chariot",
+        "visualEntities": [
+          "chariot wheel",
+          "battlefield"
+        ],
+        "visualAttributes": [
+          "ancient",
+          "dusty",
+          "dramatic"
+        ],
+        "visualStrict": true,
+        "soundEffect": "om_drone"
+      },
+      {
+        "text": "कर्ण के जीवन की यह कठिनाई अचानक नहीं आई थी। बचपन से लेकर आखिरी दिन तक उन्हें हर कदम पर अपनी योग्यता साबित करनी पड़ी थी। सूतपुत्र कहकर अपमान सहने से लेकर परशुराम जी के आश्रम की वो घटना, जहाँ सत्य छिपाने के कारण उन्हें भारी कीमत चुकानी पड़ी थी, सब उनकी स्मृति में था। कुरुक्षेत्र के युद्ध में दुर्योधन के प्रति अपनी मित्रता निभाने के लिए उन्होंने अपने प्राण दांव पर लगा दिए थे। लेकिन अब जब युद्ध अपने सबसे निर्णायक दौर में था, तो उनके अपने ही नियम और वचन उनके सामने खड़े हो गए थे। कर्ण की कहानी में यह विरोधाभास बार-बार सामने आता है। एक ओर वे दुर्योधन के प्रति अपनी मित्रता को निभाना चाहते थे, दूसरी ओर युद्ध में उनके सामने ऐसे निर्णय आते गए जिनके परिणाम केवल उनके अपने जीवन तक सीमित नहीं थे। किसी व्यक्ति के गुण और उसकी गलतियां साथ-साथ मौजूद हो सकते हैं; महाभारत का यह पात्र इसी जटिलता के कारण आज भी चर्चा में रहता है।",
+        "mediaType": "ai_image",
+        "imagePrompt": "An ancient warrior standing thoughtfully beside a war chariot on a desolate field, dramatic sunlight breaking through clouds, historical realism, text-free",
+        "videoSearchQuery": "ancient warrior thinking chariot",
+        "visualEntities": [
+          "warrior",
+          "chariot"
+        ],
+        "visualAttributes": [
+          "thoughtful",
+          "historical",
+          "ancient"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "जब पहिया जमीन में धंस गया, तब कर्ण ने अपने धनुष को एक तरफ रखा और जमीन पर उतरकर पहिये को बाहर निकालने की कोशिश की। उस पल युद्ध के नियम भी मानो ठहर से गए थे। उनके मन में बार-बार वे पुरानी बातें गूंज रही थीं—ब्राह्मण का वह श्राप कि संकट के समय अस्त्र-विद्या भूल जाओगे, और धरती का वह शाप कि जब जरूरत होगी पहिया साथ छोड़ देगा। लेकिन कर्ण ने घबराने के बजाय उस परिस्थिति को स्वीकार किया। उन्होंने अर्जुन से कहा कि युद्ध के नियमों का पालन करते हुए एक पल के लिए रुकें, ताकि वे अपने रथ का पहिया निकाल सकें। महाभारत की अलग-अलग परंपराओं में इन श्रापों और घटनाओं के वर्णन में कुछ अंतर मिलते हैं। इसलिए इन्हें आधुनिक इतिहास की प्रमाणित घटना की तरह नहीं, महाकाव्य की कथा के हिस्से के रूप में समझना चाहिए। फिर भी कथा का भाव स्पष्ट है: संकट के समय मनुष्य को अपने कौशल के साथ-साथ अपने पहले किए गए चुनावों के परिणाम भी झेलने पड़ सकते हैं।",
+        "mediaType": "video",
+        "imagePrompt": "A warrior bending down to lift a heavy chariot wheel stuck in the mud, intense focus, realistic historical lighting, 16:9",
+        "videoSearchQuery": "warrior lifting chariot wheel",
+        "visualEntities": [
+          "warrior",
+          "chariot wheel"
+        ],
+        "visualAttributes": [
+          "determined",
+          "muddy",
+          "historical"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "लेकिन युद्ध की अपनी विडंबनाएं थीं। उधर से भगवान श्रीकृष्ण ने अर्जुन को याद दिलाया कि जब अभिमन्यु को घेरा गया था, तब युद्ध के कौन से नियम माने गए थे? यह क्षण केवल दो वीरों के बीच का द्वंद्व नहीं था, बल्कि यह धर्म और मर्यादा की एक गहरी परीक्षा थी। कर्ण ने उस पल को महसूस किया। उन्होंने समझ लिया कि जीवन में हर बार परिस्थितियां हमारे अनुकूल नहीं होतीं। कभी-कभी इंसान को बिना किसी शिकायत के अपनी परीक्षा का सामना अकेले ही करना पड़ता है। उनके भीतर कोई कड़वाहट नहीं थी, बल्कि एक शांत दृढ़ता थी। कृष्ण का स्मरण कराया गया प्रसंग दर्शाता है कि युद्ध में मर्यादा का प्रश्न एकतरफा नहीं रह जाता। अभिमन्यु के साथ हुए अन्याय को याद दिलाकर कथा दर्शक के सामने कठिन प्रश्न रखती है—क्या नियमों की मांग केवल तब की जा सकती है जब वे अपने पक्ष के अनुकूल हों? यह प्रसंग किसी सरल फैसले पर नहीं, बल्कि युद्ध में लिए गए निर्णयों की नैतिक कीमत पर विचार करने को प्रेरित करता है।",
+        "mediaType": "ai_image",
+        "imagePrompt": "Two distant figures facing each other on a vast battlefield under a glowing sky, symbolic tension, cinematic framing, text-free",
+        "videoSearchQuery": "battlefield confrontation cinematic",
+        "visualEntities": [
+          "battlefield",
+          "figures"
+        ],
+        "visualAttributes": [
+          "dramatic",
+          "symbolic",
+          "cinematic"
+        ],
+        "visualStrict": true,
+        "soundEffect": "flute_swell"
+      },
+      {
+        "text": "अपने अंतिम क्षणों में कर्ण ने वीरता और दानशीलता की अपनी उस पहचान को नहीं छोड़ा जिसके लिए वे जाने जाते थे। जब एक वृद्ध ब्राह्मण रूप में परीक्षा लेने आए, तो उन्होंने अपनी आखिरी सांस तक दान देना बंद नहीं किया। यह दृश्य हमें सिखाता है कि मनुष्य की महानता उसके जीवन में मिलने वाली जीत से नहीं, बल्कि संकट के समय उसके द्वारा चुने गए मार्ग से तय होती है। कर्ण का अंत भले ही एक योद्धा के रूप में हुआ, लेकिन उनका चरित्र हमें सिखा गया कि कठिन से कठिन समय में भी अपने मूल स्वभाव और सिद्धांतों को नहीं छोड़ना चाहिए। दानशीलता से जुड़ा एक और लोकप्रिय प्रसंग भी कर्ण की स्मृति के साथ जुड़ गया है। कुछ उत्तरवर्ती लोककथात्मक रूपों में अंतिम समय पर दान की परीक्षा का वर्णन मिलता है; इसे महाभारत के सभी पाठों में समान रूप से उपस्थित घटना नहीं मानना चाहिए। इस भेद को समझते हुए भी यह कथा कर्ण की उदार छवि और दान के आदर्श पर लोक-स्मृति में हुए प्रभाव को दिखाती है।",
+        "mediaType": "video",
+        "imagePrompt": "An ancient noble figure seated calmly on the ground in a peaceful posture, soft golden hour sunlight, historical setting, text-free",
+        "videoSearchQuery": "ancient noble calm setting",
+        "visualEntities": [
+          "noble figure"
+        ],
+        "visualAttributes": [
+          "calm",
+          "historical",
+          "golden light"
+        ],
+        "visualStrict": true,
+        "soundEffect": "om_drone"
+      },
+      {
+        "text": "महाभारत का यह प्रसंग हमें यह सोचने पर मजबूर करता है कि जब हमारे जीवन में भी उम्मीदें और नियम टूटते दिखें, तब हमारा रुख क्या होना चाहिए? क्या हम परिस्थितियों को कोसते हैं या फिर कर्ण की तरह अपनी परीक्षा का सामना पूरी गरिमा के साथ करते हैं? इस अनसुनी कहानी पर आपके क्या विचार हैं, हमें कमेंट में जरूर बताएं। ऐसी ही और ऐतिहासिक और पौराणिक कथाओं के लिए चैनल से जुड़े रहिए। कर्ण को केवल निर्दोष नायक या केवल दोषी योद्धा मान लेना इस कथा की जटिलता को छोटा कर देगा। उनके जीवन में साहस, उदारता, मित्रता, आहत सम्मान और कठिन चुनाव—सब एक साथ दिखाई देते हैं। शायद इसी कारण उनका अंतिम प्रसंग हमें दूसरों का मूल्यांकन करने से पहले परिस्थितियों, जिम्मेदारियों और अपने निर्णयों पर भी विचार करने के लिए कहता है।",
+        "mediaType": "ai_image",
+        "imagePrompt": "A serene ancient battlefield at sunset, warm orange light reflecting on old weapons, peaceful and reflective mood, text-free",
+        "videoSearchQuery": "peaceful sunset battlefield ancient",
+        "visualEntities": [
+          "battlefield",
+          "sunset"
+        ],
+        "visualAttributes": [
+          "serene",
+          "warm",
+          "reflective"
+        ],
+        "visualStrict": true,
+        "soundEffect": "temple_bell"
+      }
+    ]
+  },
+  "dispatchedAt": "2026-12-07T10:40:50+05:30",
+  "seo_metadata": {
+    "tags": [
+      "Mahabharat",
+      "Karna story",
+      "Karna death",
+      "Mahabharat episodes in Hindi",
+      "Karna final moments",
+      "Hindu mythology",
+      "Karna dharma",
+      "Mahabharat moral lessons",
+      "Karna Karna Parva",
+      "Karna chariot wheel",
+      "Mahabharat secrets",
+      "Bhagavad Gita context"
+    ],
+    "hashtags": [
+      "#Mahabharat",
+      "#Karna",
+      "#HinduMythology",
+      "#MahabharatStories",
+      "#EpicDilemma"
+    ],
+    "shorts_title": "कर्ण का अंतिम धर्मसंकट और रथ का पहिया! 🏹",
+    "long_video_title": "महाभारत: कर्ण का अंतिम दिन और युद्ध का सबसे बड़ा धर्मसंकट",
+    "instagram_caption": "When Karna's chariot wheel became stuck, the battlefield turned into a difficult question about duty, fairness, and the rules of war. Explore the Mahabharat's layered moral dilemma and share your perspective. #Karna #Mahabharat #KarnaStory #EpicDilemma",
+    "shorts_description": "जब युद्ध के सारे नियम टूट चुके थे, तब कर्ण ने अंतिम क्षणों में क्या निर्णय लिया? जानिए महाभारत का यह अनसुना प्रसंग।",
+    "instagram_long_caption": "Karna's final battlefield episode brings together friendship, past choices, courage, and the difficult question of fairness in war. This story explores the traditional Mahabharat narrative while distinguishing later folk retellings from the epic account. What do you think duty meant in Karna's final moments? Share your view. #Karna #Mahabharat #HinduMythology #KarnaParva #IndianEpics",
+    "long_video_description": "महाभारत के युद्ध में जब कर्ण के रथ का पहिया कीचड़ में धंस गया, तब उनके सामने जीवन का सबसे बड़ा धर्मसंकट क्या था? जानिए इस वीडियो में कर्ण के अंतिम क्षणों और उनके जीवन के कड़े फैसलों की पूरी कहानी।",
+    "secondaryKeywords": [
+      "Karna final battle",
+      "Karna chariot wheel",
+      "Karna and Arjuna",
+      "Karna Parva story",
+      "Mahabharat dharma dilemma",
+      "Karna moral choices"
+    ]
+  },
+  "correlationId": "43258e85-67c5-4261-a792-592a5511bedb",
+  "shorts_thumbnail": {
+    "imagePrompt": "Vertical 9:16 cinematic portrait of an ancient warrior looking at a sunken chariot wheel on a dusty battlefield, dramatic contrast, text-free",
+    "thumbnailText": "रथ का पहिया"
+  }
+}
