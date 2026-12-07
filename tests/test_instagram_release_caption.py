@@ -222,8 +222,11 @@ class SharedShortsReleaseTests(unittest.TestCase):
         self.assertNotIn("MAKE_YOUTUBE_WEBHOOK_URL", workflow)
         self.assertNotIn("curl -sS -f -X POST", workflow)
         self.assertIn("per_segment_gemini_first", workflow)
-        self.assertIn("append_missing_tags($meta[0].long_video_description // $meta[0].description // $meta[0].long_video_title; $meta[0].hashtags)", workflow)
-        self.assertIn("append_missing_tags($meta[0].shorts_description // $meta[0].long_video_description // $meta[0].shorts_title // $meta[0].long_video_title; $meta[0].hashtags)", workflow)
+        # Hashtag completion is now handled by scripts/youtube_pack.py at
+        # review-pack generation time, not by Make.com mapping expressions.
+        self.assertIn("python scripts/youtube_pack.py", workflow)
+        pack_builder = (ROOT / "scripts" / "youtube_pack.py").read_text(encoding="utf-8")
+        self.assertIn("_append_missing_hashtags", pack_builder)
 
     def test_colloquial_hindi_check_flags_stiff_words(self):
         result = assess_text("तत्पश्चात राजा ने सभी को अवगत कराया।")
