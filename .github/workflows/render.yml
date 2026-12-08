@@ -167,8 +167,10 @@ jobs:
           pip install -r requirements.txt pynacl
 
       # Run the exact pre-render content gate on the cached Make payload.
-      # Validate exactly 6 Long scenes, 700–1,200 Long words (target 780–1,100),
-      # exactly 5 standalone Short scenes and 70–110 Short words, plus strict metadata,
+      # Validate exactly 6 Long scenes with duration-adaptive narration: explicit
+      # 6–10 minute targets use +/-15% words; missing targets infer runtime from
+      # actual narration (safe 3–12 minute envelope). Shorts remain 70–110 words.
+      # Also validate exactly 5 standalone Short scenes and strict metadata,
       # BEFORE paid media generation.
       - name: Enforce Long + Short content contract before media generation
         if: ${{ !inputs.preflight_only || inputs.payload != '' || inputs.story_file != '' || inputs.reuse_run_id != '' }}
