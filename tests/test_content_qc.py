@@ -43,23 +43,25 @@ def _payload(long_counts, short_counts=None, content_role="retention"):
             "shorts_funnel_hook": "अभिमन्यु का निर्णय",
             "long_video_continuation": "पूरी कथा देखें",
             "festival_priority": "low",
+            "target_duration_minutes": 8,
+            "narration_pacing": {"words_per_minute": 130},
         },
     }
 
 
 class LongAndShortContentQCTests(unittest.TestCase):
-    def test_accepts_six_scenes_and_780_words_with_90_word_short(self):
-        report = validate_payload(_payload([130] * 6))
+    def test_accepts_six_scenes_and_adaptive_eight_minute_script(self):
+        report = validate_payload(_payload([180] * 6))
         self.assertTrue(report["ok"], report["issues"])
-        self.assertEqual(report["longNarrationWords"], 780)
+        self.assertEqual(report["longNarrationWords"], 1080)
         self.assertEqual(report["shortNarrationWords"], 90)
-        self.assertEqual(report["targetLongMinutes"], [6, 10])
-        self.assertEqual(report["targetLongSeconds"], [360, 600])
+        self.assertEqual(report["targetLongMinutes"], [6.8, 9.2])
+        self.assertEqual(report["targetLongSeconds"], [408, 552])
 
     def test_rejects_long_below_700_words(self):
         report = validate_payload(_payload([94] * 6))
         self.assertFalse(report["ok"])
-        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
+        self.assertTrue(any("long_narration_outside_dynamic_range" in x for x in report["issues"]))
 
     def test_rejects_long_above_1200_words(self):
         report = validate_payload(_payload([201] * 6))
