@@ -74,6 +74,15 @@ class FestivalDateGateTests(unittest.TestCase):
         )
         self.assertFalse(report["ok"])
 
+    def test_scene_text_accepts_make_plain_string_scene_shape(self):
+        episode = {
+            "seo_metadata": {"long_video_title": "कर्मयोग", "shorts_title": "कर्मयोग"},
+            "long_video": {"scenes": ["कर्मयोग से मन शांत रखें।"]},
+            "shorts": {"scenes": ["अपने कर्म पर ध्यान दें।"]},
+        }
+        report = validate_festival_date_claims(episode, publish_date="2026-12-08")
+        self.assertTrue(report["ok"], report["issues"])
+
     def test_evergreen_nonfestival_story_not_blocked(self):
         report = self.check(
             "भक्ति और धैर्य का संबंध",
