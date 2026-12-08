@@ -37,7 +37,13 @@ def _text_fields(story):
     yield "Shorts description", str(seo.get("shorts_description") or "")
     for kind in ("long_video", "shorts"):
         for i, scene in enumerate((story.get(kind) or {}).get("scenes") or [], 1):
-            yield f"{kind} scene {i}", str(scene.get("text") or scene.get("narration_chunk") or "")
+            # Make's current generator emits scenes as plain Hindi strings;
+            # older reviewed payloads may still use {text: ...} objects.
+            if isinstance(scene, dict):
+                scene_text = scene.get("text") or scene.get("narration_chunk") or ""
+            else:
+                scene_text = scene if isinstance(scene, str) else ""
+            yield f"{kind} scene {i}", str(scene_text)
     for name in ("thumbnail", "shorts_thumbnail"):
         yield name, str((story.get(name) or {}).get("thumbnailText") or "")
 
