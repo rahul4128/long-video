@@ -58,15 +58,37 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertEqual(report["targetLongMinutes"], [6.8, 9.2])
         self.assertEqual(report["targetLongSeconds"], [408, 552])
 
-    def test_rejects_long_below_700_words(self):
-        report = validate_payload(_payload([94] * 6))
+    def test_infers_runtime_when_make_omits_target_duration(self):
+        payload = _payload([90] * 6)
+        payload["_meta"].pop("target_duration_minutes")
+        report = validate_payload(payload)
+        self.assertTrue(report["ok"], report["issues"])
+        self.assertEqual(report["durationMode"], "inferred_from_narration")
+        self.assertEqual(report["longNarrationWords"], 540)
+        self.assertAlmostEqual(report["estimatedLongMinutes"], 4.15, places=2)
+        self.assertIn("target_duration_inferred_from_actual_narration", report["warnings"])
+        self.assertIn("long_form_runtime_below_6_minutes", report["warnings"])
+
+    def test_explicit_duration_still_enforces_adaptive_word_range(self):
+        payload = _payload([90] * 6)
+        payload["_meta"]["target_duration_minutes"] = 8
+        report = validate_payload(payload)
         self.assertFalse(report["ok"])
         self.assertTrue(any("long_narration_outside_dynamic_range" in x for x in report["issues"]))
 
-    def test_rejects_long_above_1200_words(self):
-        report = validate_payload(_payload([201] * 6))
+    def test_rejects_narration_that_is_too_short_for_long_form(self):
+        payload = _payload([40] * 6)
+        payload["_meta"].pop("target_duration_minutes")
+        report = validate_payload(payload)
         self.assertFalse(report["ok"])
-        self.assertTrue(any("long_narration_outside_700_1200_words" in x for x in report["issues"]))
+        self.assertIn("long_form_runtime_outside_3_to_12_minutes", report["issues"])
+
+    def test_explicit_eight_minute_target_rejects_overlong_narration(self):
+        payload = _payload([201] * 6)
+        payload["_meta"]["target_duration_minutes"] = 8
+        report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertTrue(any("long_narration_outside_dynamic_range" in x for x in report["issues"]))
 
     def test_rejects_invalid_content_role(self):
         report = validate_payload(_payload([130] * 6, content_role="LONGFORM_HERO"))
