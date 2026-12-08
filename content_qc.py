@@ -205,21 +205,37 @@ def validate_payload(payload):
         requested_minutes = float(meta.get("target_duration_minutes") or 0)
     except (TypeError, ValueError):
         requested_minutes = 0
-    if not (6.0 <= requested_minutes <= 10.0):
-        issues.append("target_duration_minutes_must_be_6_to_10")
-        requested_minutes = 8.0
     if not (110 <= words_per_minute <= 160):
         issues.append("narration_pacing_words_per_minute_must_be_110_to_160")
         words_per_minute = 130
+
+    # The Make payload may omit target_duration_minutes. In that case, do not
+    # silently force an arbitrary 8-minute / 700-1,200-word contract: infer the
+    # runtime from the actual narration and validate it against a safe 3-12 min
+    # long-form envelope. If the producer explicitly declares a duration, keep
+    # the tighter +/-15% contract for that requested runtime.
+    estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
+    duration_mode = "declared"
+    if requested_minutes <= 0:
+        requested_minutes = estimated_minutes
+        duration_mode = "inferred_from_narration"
+        warnings.append("target_duration_inferred_from_actual_narration")
+        if requested_minutes < 6:
+            warnings.append("long_form_runtime_below_6_minutes")
+    elif not (6.0 <= requested_minutes <= 10.0):
+        issues.append("target_duration_minutes_must_be_6_to_10")
+        requested_minutes = estimated_minutes
+    if not (3.0 <= requested_minutes <= 12.0):
+        issues.append("long_form_runtime_outside_3_to_12_minutes")
+
     min_long_words = int(requested_minutes * words_per_minute * 0.85)
     max_long_words = int(requested_minutes * words_per_minute * 1.15)
-    estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
-    if all_scene_text:
+    if all_scene_text and duration_mode == "declared":
         if not (min_long_words <= len(words) <= max_long_words):
             issues.append(
                 f"long_narration_outside_dynamic_range:{len(words)}:"
                 f"expected_{min_long_words}_{max_long_words}_words_for_"
-                f"{requested_minutes or 'adaptive'}_minutes"
+                f"{requested_minutes}_minutes"
             )
         ngrams = {}
         for i in range(max(0, len(words) - 5)):
@@ -255,6 +271,7 @@ def validate_payload(payload):
         "estimatedLongMinutes": estimated_minutes,
         "wordsPerMinute": words_per_minute,
         "requestedLongMinutes": requested_minutes or None,
+        "durationMode": duration_mode,
         "dynamicWordRange": [min_long_words, max_long_words],
         "hasHindi": any(DEVANAGARI.search(str(s.get("text") or "")) for s in scenes),
         "entertainmentAngle": entertainment_angle,
