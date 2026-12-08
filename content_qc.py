@@ -193,27 +193,26 @@ def validate_payload(payload):
     all_scene_text = " ".join(_norm(s.get("text") or s.get("narration_chunk")) for s in scenes)
     words = all_scene_text.split() if all_scene_text else []
     short_words = sum(len(str(scene.get("text") or scene.get("narration_chunk") or "").split()) for scene in shorts_scenes)
-    # Dynamic duration contract: derive the acceptable word range from the
-    # episode's requested duration instead of forcing every topic into 700 words.
-    # Hindi narration pacing is configurable per episode; defaults are 135 WPM
-    # with a 15% tolerance. If no duration is supplied, allow concise 3–10 min
-    # episodes while still rejecting scripts too short to make a useful video.
+    # Episode-adaptive duration contract: the script declares its target runtime
+    # and measured narration pace. QC derives the word range from those values;
+    # it never trusts an LLM-reported word count.
     pacing = _as_dict(meta.get("narration_pacing"))
     try:
-        words_per_minute = max(90, min(190, int(pacing.get("words_per_minute", 135))))
+        words_per_minute = int(pacing.get("words_per_minute", 130))
     except (TypeError, ValueError):
-        words_per_minute = 135
+        words_per_minute = 130
     try:
         requested_minutes = float(meta.get("target_duration_minutes") or 0)
     except (TypeError, ValueError):
         requested_minutes = 0
-    if requested_minutes > 0:
-        requested_minutes = max(2.5, min(15.0, requested_minutes))
-        min_long_words = int(requested_minutes * words_per_minute * 0.85)
-        max_long_words = int(requested_minutes * words_per_minute * 1.15)
-    else:
-        min_long_words = 350
-        max_long_words = 1600
+    if not (6.0 <= requested_minutes <= 10.0):
+        issues.append("target_duration_minutes_must_be_6_to_10")
+        requested_minutes = 8.0
+    if not (110 <= words_per_minute <= 160):
+        issues.append("narration_pacing_words_per_minute_must_be_110_to_160")
+        words_per_minute = 130
+    min_long_words = int(requested_minutes * words_per_minute * 0.85)
+    max_long_words = int(requested_minutes * words_per_minute * 1.15)
     estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
     if all_scene_text:
         if not (min_long_words <= len(words) <= max_long_words):
@@ -252,6 +251,7 @@ def validate_payload(payload):
         "instagramShortCaptionChars": len(instagram_short),
         "instagramLongCaptionChars": len(instagram_long),
         "targetLongMinutes": [round(min_long_words / words_per_minute, 2), round(max_long_words / words_per_minute, 2)],
+        "targetLongSeconds": [int(min_long_words / words_per_minute * 60), int(max_long_words / words_per_minute * 60)],
         "estimatedLongMinutes": estimated_minutes,
         "wordsPerMinute": words_per_minute,
         "requestedLongMinutes": requested_minutes or None,
