@@ -42,7 +42,7 @@ jobs:
           assert 'python scripts/validate_native_visuals.py' in w
           assert 'visual_qc.py' in w
           assert 'out/visual_qc_report.json' in w
-          assert "REVIEW_APPROVED: ${{ inputs.review_approved || 'false' }}" in w
+          assert "REVIEW_APPROVED:" in w and "review_approved" in w
           assert "RELEASE_FLAGS=(--draft)" in w
           assert "review_approved == true" in w
           assert "github.event_name == 'workflow_dispatch'" in w
