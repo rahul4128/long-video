@@ -1,0 +1,292 @@
+{
+  "seo": {
+    "cta": "क्या आपके अनुसार जीवन में कर्तव्य और व्यक्तिगत इच्छा का संतुलन कैसे रखा जाना चाहिए? कमेंट में अपनी राय साझा करें।",
+    "chapterPlan": [
+      "युद्ध की समाप्ति और बाण शय्या",
+      "इच्छा मृत्यु का वास्तविक अर्थ",
+      "बाणों पर लेटे रहने का संकल्प",
+      "युधिष्ठिर का विलाप और संवाद",
+      "राजधर्म और जीवन का अंतिम पाठ",
+      "सूर्य का उत्तरायण और महाप्रयाण"
+    ],
+    "thumbnailText": "बाण शय्या का रहस्य",
+    "titleVariants": [
+      "भीष्म पितामह ने बाण शय्या पर महीनों मृत्यु क्यों रोके रखी? जानिए रहस्य",
+      "कुरुक्षेत्र के बाद बाण शय्या पर लेटे भीष्म का युधिष्ठिर को अंतिम उपदेश",
+      "इच्छा मृत्यु का क्या अर्थ है? जानिए भीष्म पितामह के जीवन का यह अंतिम सच"
+    ],
+    "primaryKeyword": "bhishma pithamah arrow bed",
+    "disclosureNeeded": true,
+    "secondaryKeywords": [
+      "iccha mrityu rahasya",
+      "shanti parva teachings",
+      "yudhisthir and bhishma",
+      "mahabharat stories in hindi"
+    ],
+    "thumbnailConcepts": [
+      {
+        "visualSubject": "Bhishma on arrow bed",
+        "emotionAction": "Serene determination amid immense physical trial",
+        "composition": "Cinematic side angle of the arrow bed with warm twilight lighting",
+        "text": "बाण शय्या का रहस्य"
+      },
+      {
+        "visualSubject": "Yudhisthir beside Bhishma",
+        "emotionAction": "Respectful listening and deep contemplation",
+        "composition": "Close-up framing focusing on respectful dialogue and expressive lighting",
+        "text": "भीष्म का अंतिम ज्ञान"
+      },
+      {
+        "visualSubject": "Arrows and golden horizon",
+        "emotionAction": "Waiting for the sun's northward journey",
+        "composition": "Wide landscape shot showing the battlefield at sunset with arrows piercing the ground",
+        "text": "इच्छा मृत्यु सच"
+      }
+    ]
+  },
+  "_meta": {
+    "track": "A",
+    "category": "DEVOTIONAL_SPIRITUAL",
+    "series_id": "mahabharat_dharma_neeti_series",
+    "qc_verdict": "PASS",
+    "content_role": "retention",
+    "decisionBasis": "CONTENT_BUCKET: MYTHOLOGY_STORY; PLAYLIST_NAME: महाभारत: धर्म, कर्म और कथाएँ | Mahabharat Stories Hindi; SERIES_NAME: महाभारत के अनसुने प्रसंग; TARGET_AUDIENCE: पौराणिक कथाएँ और गहन दर्शन पसंद करने वाले दर्शक; TOPIC_LONGEVITY: 30 दिन; VIEWER_QUESTION: जब महाभारत युद्ध समाप्त हो गया, तब भीष्म पितामह ने सूर्य के उत्तरायण होने तक बाणों की शय्या पर मृत्यु क्यों रोके रखी और उस दौरान उन्होंने युधिष्ठिर को क्या अंतिम ज्ञान दिया?; VIEWER_MOTIVATION: curiosity and deep philosophical learning regarding life's final lessons and inner endurance; EVENT_DATE: NONE; PUBLISH_BEFORE: NONE; DATE_SOURCE: NONE; HOOK_0_5S: जब युद्ध समाप्त हो चुका था, तब भीष्म पितामह ने अपनी इच्छा से मृत्यु को महीनों तक क्यों रोके रखा?; RETENTION_BEATS: Battlefield fall -> Arrow bed reality -> Iccha mrityu mechanism -> Yudhisthir dialogue -> Shanti Parva wisdom -> Final transition; EMOTIONAL_PAYOFF: Understanding the true spiritual endurance and duty of a master warrior; SUBSCRIBER_REASON: Delivers source-grounded Mahabharat philosophy with high narrative immersion; RELATED_NEXT_EPISODE: कर्ण का अंतिम दिन और धर्म का संकट; ANALYTICS_HYPOTHESIS: Structuring epic philosophical accounts into a 6-act long-form narrative increases view duration; SOURCE_REFERENCES: Mahabharata Shanti Parva accounts; EDIT_STYLE: presenter_explainer; EDIT_STYLE_WHY: Explaining intricate epic philosophy requires steady narrative clarity and emotional gravitas.",
+    "experiment_id": "bhishma_pithamah_arrow_bed_secret_20261217",
+    "agent_critique": "HOOK: Strong paradox of self-chosen death; PAYOFF: Shanti Parva philosophical resolution; SYNC: Visual prompts must precisely match narration; PACKAGING: Mobile-readable titles and distinct thumbnail concepts; FACTS: Present as Mahabharata narrative and traditional interpretation; avoid claiming disputed interpretations as universal fact.",
+    "festival_angle": "NONE",
+    "narration_pacing": "Hindi narration; target 7–8 minutes; 700–1200 spoken words; natural pauses; no filler or repeated lines.",
+    "festival_priority": "LOW",
+    "next_episode_angle": "कर्ण का अंतिम दिन और महाभारत का सबसे बड़ा धर्मसंकट",
+    "shorts_funnel_hook": "भीष्म ने अपनी इच्छा से मृत्यु को महीनों तक क्यों रोके रखा था?",
+    "climax_scene_number": 5,
+    "entertainment_angle": "Epic philosophical mystery with deep human emotional stakes",
+    "fun_with_fact_angle": "Exploring the historical and spiritual mechanics of iccha mrityu through Mahabharata accounts",
+    "viewer_journey_next": "mahabharat_karna_final_dilemma_20261207",
+    "retention_adaptation": "Opened with the striking paradox of a defeated commander choosing his hour of death, followed by progressive structural reveals across six distinct acts.",
+    "experiment_hypothesis": "A 6-act structured narrative on Bhishma's arrow bed wisdom will increase average watch duration and long-form watch hours.",
+    "independent_qa_decision": "PASS",
+    "long_video_continuation": "Detailed exploration of Bhishma's state on the bed of arrows, his deep discourse on Rajdharma with Yudhisthir, and the actual meaning of iccha mrityu.",
+    "target_duration_minutes": 7.5
+  },
+  "shorts": {
+    "scenes": [
+      {
+        "text": "युद्ध समाप्त होने के बाद भीष्म पितामह ने महीनों तक बाणों की शय्या पर मृत्यु क्यों रोके रखी थी?",
+        "imagePrompt": "Vertical portrait of Bhishma on arrow bed, serious expression, dramatic lighting, text-free",
+        "videoSearchQuery": "warrior on arrow bed vertical",
+        "visualEntities": [
+          "Bhishma"
+        ],
+        "visualAttributes": [
+          "warrior",
+          "arrow bed",
+          "dramatic lighting"
+        ],
+        "visualStrict": true,
+        "soundEffect": "om_drone"
+      },
+      {
+        "text": "उन्हें अपनी इच्छा से मृत्यु चुनने का वरदान प्राप्त था जिसे इच्छामृत्यु कहा जाता है।",
+        "imagePrompt": "Vertical close-up of an elder warrior looking towards the sky with calm determination, text-free",
+        "videoSearchQuery": "warrior looking up sky vertical",
+        "visualEntities": [
+          "Bhishma"
+        ],
+        "visualAttributes": [
+          "calm determination",
+          "vertical"
+        ],
+        "visualStrict": false,
+        "soundEffect": "none"
+      },
+      {
+        "text": "वे साधारण पीड़ा में नहीं थे बल्कि सूर्य के उत्तरायण होने का सही समय देख रहे थे।",
+        "imagePrompt": "Vertical shot of sunrise over ancient battlefield, golden light, text-free",
+        "videoSearchQuery": "sunrise over battlefield vertical",
+        "visualEntities": [
+          "sun"
+        ],
+        "visualAttributes": [
+          "sunrise",
+          "golden light",
+          "vertical"
+        ],
+        "visualStrict": false,
+        "soundEffect": "none"
+      },
+      {
+        "text": "इस दौरान उन्होंने युधिष्ठिर को राजधर्म और जीवन के गहरे ज्ञान का अद्भुत उपदेश दिया।",
+        "imagePrompt": "Vertical medium shot of elders in discussion, respectful atmosphere, text-free",
+        "videoSearchQuery": "wise discussion vertical",
+        "visualEntities": [
+          "Bhishma",
+          "Yudhisthir"
+        ],
+        "visualAttributes": [
+          "discussion",
+          "respectful",
+          "vertical"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "यह अनुशासन और कर्तव्य का वह पाठ है जो आज भी हमें प्रेरणा देता है।",
+        "imagePrompt": "Vertical serene landscape at dawn, peaceful horizon, text-free",
+        "videoSearchQuery": "peaceful dawn landscape vertical",
+        "visualEntities": [
+          "horizon"
+        ],
+        "visualAttributes": [
+          "dawn",
+          "peaceful",
+          "vertical"
+        ],
+        "visualStrict": false,
+        "soundEffect": "temple_bell"
+      }
+    ]
+  },
+  "thumbnail": {
+    "imagePrompt": "Cinematic wide shot of an ancient battlefield at dusk, an elderly warrior resting on a bed of countless arrows with a calm and composed expression, warm golden sun setting on the horizon, highly detailed historical Indian epic atmosphere, photorealistic, 8k resolution, text-free",
+    "thumbnailText": "बाण शय्या का रहस्य"
+  },
+  "long_video": {
+    "scenes": [
+      {
+        "text": "कुरुक्षेत्र का भयानक युद्ध समाप्त हो चुका था। चारों तरफ शांति छा गई थी, लेकिन हस्तिनापुर के सबसे बड़े योद्धा और गुरु भीष्म बाणों की शय्या पर लेटे हुए थे। जरा सोचिए, एक ऐसा व्यक्ति जिसके एक इशारे से पूरी सेना में हलचल मच जाती थी, वह अब हजारों तीरों की नोक पर लेटा हुआ था। लेकिन सबसे बड़ा सवाल यह था कि युद्ध खत्म होने के तुरंत बाद उन्होंने अपने प्राण क्यों नहीं छोड़े? आखिर वे किस घड़ी का इंतजार कर रहे थे? उनके इस मौन और धीरज के पीछे एक ऐसा रहस्य छिपा था जिसे बहुत कम लोग समझ पाए।\n\nयुद्धभूमि का दृश्य अपने आप में एक युग के अंत जैसा था। जिन राजाओं और महारथियों के नाम से सेनाएँ काँपती थीं, उनमें से अनेक अब इस संसार में नहीं थे। पांडवों को विजय तो मिली थी, लेकिन उस विजय के साथ अपनों को खोने का असहनीय दुख भी जुड़ा था। ऐसे समय में भीष्म की उपस्थिति केवल एक योद्धा की उपस्थिति नहीं थी; वे उस पीढ़ी के अनुभव, प्रतिज्ञाओं और कठिन निर्णयों के साक्षी थे। इसलिए उनका जीवित रहना युधिष्ठिर के लिए एक अवसर भी था—उस व्यक्ति से जीवन और शासन का ज्ञान पाने का अवसर, जिसने हस्तिनापुर के उतार-चढ़ाव को बहुत निकट से देखा था।",
+        "mediaType": "ai_image",
+        "imagePrompt": "Cinematic wide angle shot of an ancient Indian battlefield after the war, an elder warrior lying on a vast bed of arrows, dusk lighting, emotional gravity, highly detailed, text-free",
+        "videoSearchQuery": "ancient battlefield arrows dusk",
+        "visualEntities": [
+          "Bhishma",
+          "battlefield"
+        ],
+        "visualAttributes": [
+          "elderly warrior",
+          "arrow bed",
+          "dusk lighting"
+        ],
+        "visualStrict": true,
+        "soundEffect": "om_drone"
+      },
+      {
+        "text": "महाभारत की कथा के अनुसार, भीष्म पितामह को यह वरदान प्राप्त था कि वे अपनी इच्छा से ही मृत्यु का चयन कर सकते थे। इसे ही इच्छामृत्यु कहा जाता है। इसका सरल अर्थ यह था कि कोई भी तीर या अस्त्र उन्हें तब तक मार नहीं सकता था जब तक वे स्वयं अपने प्राण त्यागने का संकल्प न लें। जब अर्जुन के तीरों ने उन्हें गिराया, तो वे सामान्य मनुष्य की तरह पीड़ा में नहीं थे। उनके भीतर एक गहरी मानसिक और आध्यात्मिक स्थिति बनी हुई थी। वे जानते थे कि शरीर का अंत केवल सांसों का रुकना नहीं है, बल्कि सही समय और सही नक्षत्र का चुनाव करना है।\n\nइच्छामृत्यु के वरदान को केवल मृत्यु पर नियंत्रण समझना इस प्रसंग को अधूरा पढ़ना होगा। कथा में यह वरदान भीष्म की प्रतिज्ञा, तप और जीवन भर निभाए गए अनुशासन से जुड़ा हुआ दिखाई देता है। उन्होंने अपने जीवन के बड़े निर्णय निजी सुख के आधार पर नहीं, बल्कि पिता की इच्छा और कुरुवंश के हित को सामने रखकर लिए थे। उनके जीवन में कई ऐसे मोड़ आए जहाँ व्यक्तिगत इच्छा और कर्तव्य के बीच संघर्ष था। बाणों की शय्या पर उनका धैर्य उसी लंबे जीवन की अंतिम कड़ी के रूप में देखा जा सकता है।",
+        "mediaType": "video",
+        "imagePrompt": "Close up of an elder warrior resting calmly on an arrangement of arrows, serene face amidst severe conditions, soft directional lighting, epic Indian historical style, text-free",
+        "videoSearchQuery": "warrior resting on arrows",
+        "visualEntities": [
+          "Bhishma"
+        ],
+        "visualAttributes": [
+          "serene face",
+          "arrow bed",
+          "historical"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "लेकिन बाणों की शय्या पर लेटना कोई साधारण बात नहीं थी। दिन बीतते गए और हस्तिनापुर के नए राजा युधिष्ठिर हर रोज अपने भाइयों के साथ उनके पास आते थे। युधिष्ठिर के मन में भारी ग्लानि थी कि युद्ध के कारण उनके अपने ही परिवार का नाश हुआ है। जब भी युधिष्ठिर दुखी होकर भीष्म के पास बैठते, तो वे किसी साधारण घायल व्यक्ति की तरह नहीं, बल्कि एक प्रबुद्ध गुरु की तरह उनका मार्गदर्शन करते थे। उनके शरीर से भले ही खून बह रहा था, पर उनकी बुद्धि और वाणी पूरी तरह शांत और स्थिर थी।\n\nयह भी ध्यान देने योग्य है कि बाणों की शय्या का प्रसंग केवल शारीरिक पीड़ा का वर्णन नहीं करता। यह उस कठिन स्थिति को सामने रखता है जिसमें मनुष्य अपने बीते हुए निर्णयों, अपने संबंधों और अपने कर्तव्यों पर विचार करता है। भीष्म के पास अब युद्ध की दिशा बदलने का अवसर नहीं था, लेकिन उनके पास अपने अनुभव अगली पीढ़ी तक पहुँचाने का अवसर था। युधिष्ठिर के लिए यह संवाद इसलिए महत्वपूर्ण था क्योंकि उन्हें ऐसे राज्य की जिम्मेदारी मिली थी जो युद्ध के कारण टूट चुका था।",
+        "mediaType": "ai_image",
+        "imagePrompt": "Princes standing respectfully beside an elder warrior on an arrow bed in a royal tent setting, soft interior light, emotional dialogue, highly detailed, text-free",
+        "videoSearchQuery": "princes visiting elder warrior",
+        "visualEntities": [
+          "Yudhisthir",
+          "Bhishma"
+        ],
+        "visualAttributes": [
+          "respectful princes",
+          "arrow bed",
+          "tent setting"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "यहाँ एक और गहरा सवाल उठता है कि भीष्म ने अपनी मृत्यु के लिए सूर्य के उत्तरायण होने का ही समय क्यों चुना? भारतीय परंपरा और ज्योतिषीय मान्यताओं के अनुसार, उत्तरायण का काल सूर्य की उत्तर दिशा की यात्रा का प्रतीक माना जाता है। इसे आध्यात्मिक रूप से प्रकाश, ज्ञान और मुक्ति का मार्ग कहा गया है। भीष्म पितामह अपनी संपूर्ण आयु के दौरान धर्म और राज्य के अनुशासन के प्रति समर्पित रहे। इसलिए उन्होंने यह निर्णय लिया था कि वे अपने प्राणों का त्याग तभी करेंगे जब सूर्य दक्षिणायन से उत्तरायण में प्रवेश करेगा। यह उनकी अपनी इच्छा और अनुशासन की पराकाष्ठा थी।\n\nउत्तरायण की प्रतीक्षा को समझते समय कथा की धार्मिक और सांस्कृतिक पृष्ठभूमि को ध्यान में रखना चाहिए। महाभारत में भीष्म का निर्णय उस मान्यता से जुड़ा है जिसमें उत्तरायण को शुभ और आध्यात्मिक दृष्टि से महत्वपूर्ण काल माना गया है। इसे केवल कैलेंडर की तारीख समझना पर्याप्त नहीं; यह प्रकाश की ओर गति और जीवन के अंतिम संकल्प का प्रतीक भी है। अलग-अलग परंपराओं में इस मान्यता की व्याख्या अलग हो सकती है, इसलिए इस प्रसंग को महाभारत की धार्मिक दृष्टि और उसके प्रतीकात्मक अर्थ के रूप में समझना उचित है।",
+        "mediaType": "video",
+        "imagePrompt": "Sunrise breaking over an ancient battlefield, golden rays illuminating the sky, symbolic representation of Uttarayan, epic cinematic style, text-free",
+        "videoSearchQuery": "sunrise golden rays horizon",
+        "visualEntities": [
+          "sun",
+          "horizon"
+        ],
+        "visualAttributes": [
+          "golden rays",
+          "sunrise",
+          "epic"
+        ],
+        "visualStrict": false,
+        "soundEffect": "flute_swell"
+      },
+      {
+        "text": "इन अंतिम दिनों में भीष्म ने युधिष्ठिर को जो उपदेश दिए, उन्हें महाभारत के शांति पर्व में विस्तार से दर्ज किया गया है। उन्होंने राजा के कर्तव्य, समाज के संचालन, नीति, न्याय और संकट के समय लिए जाने वाले निर्णयों पर गहराई से चर्चा की। इसे राजधर्म कहा जाता है। सोचिए, जो व्यक्ति स्वयं मृत्यु की शय्या पर लेटा हो, वह आने वाली पीढ़ियों के लिए शासन और नैतिकता के नियम समझा रहा था। यह दृश्य हमें सिखाता है कि जब तक जीवन में सांसें हैं, तब तक दूसरों को सही मार्गदर्शन देना और अपने कर्तव्य को निभाना सबसे बड़ा धर्म है।\n\nभीष्म ने युधिष्ठिर को यह समझाने का प्रयास किया कि राजा का पद केवल अधिकार या वैभव नहीं, बल्कि कठिन जिम्मेदारी है। न्याय करते समय राजा को अपने प्रिय और अप्रिय लोगों के बीच भेद नहीं करना चाहिए। उसे क्रोध, लालच और जल्दबाजी से बचना चाहिए तथा निर्णय लेते समय प्रजा के हित को सामने रखना चाहिए। शांति पर्व में राजधर्म के साथ-साथ आपद्धर्म और मोक्षधर्म जैसे विषयों पर भी विचार मिलता है। इससे स्पष्ट होता है कि भीष्म का अंतिम ज्ञान केवल शासन चलाने की तकनीक नहीं था; वह मनुष्य के आचरण, विवेक और आत्मसंयम से भी जुड़ा था।",
+        "mediaType": "ai_image",
+        "imagePrompt": "An elder teacher imparting wisdom to attentive listeners in an ancient courtyard, scrolls and traditional Indian setting, warm respectful lighting, text-free",
+        "videoSearchQuery": "ancient teacher imparting wisdom",
+        "visualEntities": [
+          "Bhishma",
+          "Yudhisthir"
+        ],
+        "visualAttributes": [
+          "teacher",
+          "attentive listeners",
+          "courtyard"
+        ],
+        "visualStrict": true,
+        "soundEffect": "none"
+      },
+      {
+        "text": "अंततः वह दिन आ ही गया जब सूर्य उत्तरायण हुआ। भीष्म पितामह ने अपने मन को पूरी तरह से केंद्रित किया, अपनी सभी सांसों और चेतना को एकिग्रत किया और स्वेच्छा से अपने शरीर का त्याग किया। उनका यह जीवन हमें यह बताता है कि चाहे परिस्थितियां कितनी भी कठिन क्यों न हों, यदि आपका उद्देश्य स्पष्ट है और आपका मन शांत है, तो आप हर चुनौती का सामना कर सकते हैं। अगर आपको यह कथा और उसका संदेश सार्थक लगा हो, तो वीडियो को लाइक करें, अपने मित्रों के साथ साझा करें और चैनल से जुड़े रहें ताकि ऐसी गहरी पौराणिक कथाएं आप तक पहुँचती रहें।\n\nयुधिष्ठिर के लिए यह शिक्षा विशेष रूप से कठिन थी, क्योंकि वे युद्ध के बाद अपराधबोध और शोक से घिरे हुए थे। भीष्म का संदेश उन्हें यह दिशा देता है कि दुख से भागना समाधान नहीं है। जो जिम्मेदारी सामने आ चुकी है, उसे ईमानदारी, न्याय और करुणा के साथ निभाना चाहिए। किसी भी नेतृत्वकर्ता के लिए यह सीख आज भी अर्थपूर्ण है: कठिन समय में निर्णय लेना पड़ता है, लेकिन निर्णय का आधार निजी अहंकार नहीं, बल्कि व्यापक हित होना चाहिए।",
+        "mediaType": "video",
+        "imagePrompt": "Peaceful transition of a sage under a golden morning sky, serene landscape, symbolic spiritual ascension, cinematic lighting, text-free",
+        "videoSearchQuery": "peaceful morning sky golden",
+        "visualEntities": [
+          "sky",
+          "sun"
+        ],
+        "visualAttributes": [
+          "golden morning",
+          "peaceful",
+          "cinematic"
+        ],
+        "visualStrict": false,
+        "soundEffect": "temple_bell"
+      }
+    ]
+  },
+  "dispatchedAt": "2026-12-09T09:52:26+05:30",
+  "seo_metadata": {
+    "tags": [
+      "bhishma pithamah arrow bed",
+      "mahabharat stories in hindi",
+      "iccha mrityu rahasya",
+      "shanti parva teachings",
+      "yudhisthir and bhishma",
+      "mahabharat philosophy",
+      "bhishma death secret",
+      "hindu epic stories",
+      "mahabharat lessons",
+      "bhishma pitha maharshi"
+    ],
+    "hashtags": [
+      "#BhishmaPitamah",
+      "#MahabharatStories",
+      "#EpicPhilosophy",
+      "#HinduMythology",
+      "#AncientWisdom"
+    ],
+    "shorts_title": "भीष्म ने इच्छा मृत्यु क्यों रोकी थी? 🏹",
+    "long_video_title": "भीष्म पितामह ने बाण शय्या पर महीनों मृत्यु क्यों रोके रखी? जानिए रहस्य",
+    "instagram_caption": "Why did Bhishma Pitamah wait months on a bed of arrows before leaving his mortal body? Discover the philosophical depth of iccha mrityu and his final lessons to Yudhisthir from the Mahabharata. #BhishmaPitamah #MahabharatStories #EpicPhilosophy #HinduMythology #AncientWisdom",
+    "shorts_description": "कुरुक्षेत्र युद्ध के बाद भीष्म पितामह ने अपनी इच्छा से मृत्यु को महीनों तक क्यों रोके रखा था? जानिए इसका असली रहस्य।",
+    "instagram_long_caption": "Explore the profound story of Bhishma Pitamah lying on the bed of arrows after the Kurukshetra war. Understand why he chose to wait for Uttarayan and the timeless lessons on Rajdharma and inner endurance he shared with Yudhisthir. #Mahabharat #Bhishma #HinduEpics #SpiritualWisdom #AncientHistory #Mythology",
+    "long_video_description": "महाभारत का युद्ध समाप्त होने के बाद भीष्म पितामह ने सूर्य के उत्तरायण होने तक बाणों की शय्या पर प्राण क्यों नहीं छोड़े? जानिए इस वीडियो में कि उस कठिन अवस्था में उन्होंने युधिष्ठिर को कौन सा महान ज्ञान दिया। यह कथा महाभारत के शांति पर्व के उन प्रसंगों पर आधारित है जो जीवन, कर्तव्य और आंतरिक सहनशक्ति का गहरा पाठ पढ़ाते हैं। ऐसी ही अनसुनी पौराणिक कथाओं के लिए चैनल से जुड़ें।"
+  },
+  "correlationId": "9e121ac8-609c-4bae-8252-9f7945c78b65",
+  "shorts_thumbnail": {
+    "imagePrompt": "Vertical 9:16 cinematic portrait of an ancient sage warrior lying on a bed of arrows, focused expression, dramatic twilight lighting, highly detailed mythic art style, text-free",
+    "thumbnailText": "भीष्म की इच्छा मृत्यु"
+  }
+}
