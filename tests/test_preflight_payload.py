@@ -8,6 +8,20 @@ from scripts.preflight_payload import prepare
 from scripts.validate_festival_timing import validate as validate_festival_timing
 
 
+def decode_cached_episode(payload):
+    """Decode the cached episode whether it was serialized once or nested as JSON text."""
+    for _ in range(3):
+        if isinstance(payload, dict):
+            return payload
+        if not isinstance(payload, str):
+            break
+        payload = json.loads(payload)
+    raise ValueError(
+        "Cached episode payload must decode to a JSON object; "
+        f"got {type(payload).__name__}"
+    )
+
+
 def story():
     return {
         "long_video": {"scenes": [{"text": "यह हमारे पुराने मंदिर की कथा है"}]},
@@ -67,13 +81,17 @@ class PreflightPayloadTests(unittest.TestCase):
         self.assertEqual(checked["pipeline"], "visual-director-v2-oflifepart31")
         self.assertFalse(checked["source_run_id"])
 
+    def test_cached_episode_decoder_accepts_nested_json_text(self):
+        encoded = json.dumps(json.dumps(story(), ensure_ascii=False), ensure_ascii=False)
+        self.assertEqual(decode_cached_episode(encoded)["correlationId"], "verified-10214")
+
     def test_saved_story_has_no_blocking_hindi_or_packaging_issues(self):
         """Validate the story actually cached by the current preflight run."""
         replay = Path("out/replay_inputs.json")
         if not replay.exists():
             self.skipTest("requires the current preflight cached story")
         checked = json.loads(replay.read_text(encoding="utf-8"))
-        story_payload = json.loads(checked["payload"])
+        story_payload = decode_cached_episode(checked["payload"])
         from content_qc import validate_payload
         from spoken_hindi_qc import assess_scenes
         packaging = validate_payload(story_payload)
