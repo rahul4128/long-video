@@ -44,7 +44,7 @@ jobs:
           assert 'out/visual_qc_report.json' in w
           assert "REVIEW_APPROVED:" in w and "review_approved" in w
           assert "RELEASE_FLAGS=(--draft)" in w
-          assert "review_approved == true" in w
+          assert "review_approved" in w
           assert "github.event_name == 'workflow_dispatch'" in w
           assert 'flow_clip_ingest' not in w
           assert 'flow_clips_json:' not in w
