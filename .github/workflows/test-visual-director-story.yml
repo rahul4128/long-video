@@ -5,6 +5,8 @@ on:
     branches: [visual-director-v2]
     paths:
       - '.github/workflows/render.yml'
+      - 'content_qc.py'
+      - 'tests/test_content_qc.py'
       - 'generate_assets.py'
       - 'visual_qc.py'
       - 'director.py'
