@@ -4,6 +4,7 @@ This is intentionally heuristic: it catches structural problems before spending
 GitHub Actions time on media generation, but it does not claim to predict views.
 """
 import hashlib, json, math, os, re, sys
+from pathlib import Path
 
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 def _norm(s):
