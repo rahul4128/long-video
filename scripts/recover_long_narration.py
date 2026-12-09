@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild only long-form Hindi narration and Remotion props from cached visuals."""
+"""Rebuild long-form Hindi narration while proportionally retiming cached visuals."""
 import json
 import os
 import re
@@ -8,7 +8,6 @@ from pathlib import Path
 
 from scripts.gemini_tts import generate_gemini_audio
 
-ROOT = Path(".")
 STORY = Path(os.environ.get("RECOVERY_STORY_FILE", "data/replay_stories/manual_dispatch_payload_48243358030.json"))
 PROPS = Path("public/props.json")
 OUT = Path("out")
@@ -16,7 +15,7 @@ AUDIO = Path("public/audio")
 
 
 def word_count(text):
-    return len(re.findall(r"\S+", str(text or "").strip()))
+    return len(re.findall(r"\\S+", str(text or "").strip()))
 
 
 def duration(path):
@@ -26,6 +25,20 @@ def duration(path):
         check=True, capture_output=True, text=True,
     )
     return float(result.stdout.strip())
+
+
+def scale_timing_fields(items, scale, start_key, end_key, duration_key):
+    """Keep cached visual beats aligned proportionally with the new narration."""
+    for item in items or []:
+        start = item.get(start_key)
+        end = item.get(end_key)
+        if isinstance(start, (int, float)) and isinstance(end, (int, float)) and end > start:
+            new_start = round(float(start) * scale, 3)
+            new_end = round(float(end) * scale, 3)
+            item[start_key] = new_start
+            item[end_key] = new_end
+            if duration_key:
+                item[duration_key] = round(new_end - new_start, 3)
 
 
 def main():
@@ -49,27 +62,40 @@ def main():
         narration = str(story_scene.get("text") or story_scene.get("narration_chunk") or "").strip()
         if not narration:
             raise SystemExit(f"Scene {index} has empty narration.")
+        old_scene_duration = float(visual_scene.get("durationInSeconds") or 0)
+        if old_scene_duration <= 0:
+            raise SystemExit(f"Scene {index} has invalid cached duration; refusing to retime visuals.")
         audio_path = AUDIO / f"chunk_{index}.mp3"
         print(f"Generating Gemini Hindi narration {index}/6 ...", flush=True)
         generate_gemini_audio(narration, str(audio_path))
         seconds = duration(audio_path)
         if seconds < 5:
             raise SystemExit(f"Scene {index} audio is unexpectedly short ({seconds:.1f}s).")
+
+        # The cached shot/beat timestamps were generated against the old voice.
+        # Scale them to the new audio length so visual changes remain distributed
+        # across the expanded narration instead of bunching up near the start.
+        scale = seconds / old_scene_duration
+        scale_timing_fields(visual_scene.get("shots"), scale,
+                            "startSeconds", "endSeconds", "syncedDurationSeconds")
+        scale_timing_fields(visual_scene.get("visualBeats"), scale,
+                            "actualStartSeconds", "actualEndSeconds", "actualDurationSeconds")
         visual_scene["narration_chunk"] = narration
         visual_scene["durationInSeconds"] = round(seconds + 0.35, 2)
-        # Subtitle rendering is disabled for this episode; old word timings
-        # must not be carried over to the new transcript/audio.
+        # Subtitles are disabled for this recovery; old word timings must not be reused.
         visual_scene["words"] = []
         durations.append(seconds)
-        print(f"Scene {index}: {seconds:.1f}s", flush=True)
+        print(f"Scene {index}: {seconds:.1f}s; visual timing scale {scale:.3f}x", flush=True)
+
     total_seconds = sum(durations)
-    if not 360 <= total_seconds <= 600:
+    # Remotion adds 0.35s per scene; keep the final rendered composition inside 6-10 min.
+    if not 360 <= total_seconds <= 597.9:
         raise SystemExit(
-            f"New narration duration is {total_seconds:.1f}s; expected 360-600s. "
-            "Stopping before video render so the story can be reviewed."
+            f"New narration duration is {total_seconds:.1f}s; expected 360-597.9s "
+            "so the rendered composition remains within 6-10 minutes. Stopping before video render."
         )
     props["scenes"] = rendered_scenes
-    PROPS.write_text(json.dumps(props, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    PROPS.write_text(json.dumps(props, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     report = {
         "status": "passed",
         "source_run_id": os.environ.get("SOURCE_RUN_ID", ""),
@@ -79,13 +105,14 @@ def main():
         "tts_engine": "gemini",
         "audio_durations_seconds": [round(x, 2) for x in durations],
         "total_audio_seconds": round(total_seconds, 2),
+        "visual_timings_rebased": True,
         "visuals_reused": True,
         "canva_generation": False,
         "shorts_rerendered": False,
         "publishing": False,
     }
     (OUT / "long_recovery_report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
     )
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
 
