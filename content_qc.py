@@ -3,7 +3,7 @@
 This is intentionally heuristic: it catches structural problems before spending
 GitHub Actions time on media generation, but it does not claim to predict views.
 """
-import json, os, re, sys
+import json, math, os, re, sys
 
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 def _norm(s):
@@ -100,6 +100,11 @@ def validate_payload(payload):
             warnings.append("thumbnail_text_contains_latin_auto_replaced")
     except Exception:
         pass
+
+    if os.getenv("REQUIRE_INDEPENDENT_QA", "false").strip().lower() in ("1", "true", "yes"):
+        qa_decision = str(meta.get("independent_qa_decision") or "").strip().upper()
+        if qa_decision != "PASS":
+            issues.append(f"independent_qa_not_pass:{qa_decision or 'MISSING'}")
 
     if not scenes:
         issues.append("no_long_video_scenes")
@@ -220,16 +225,13 @@ def validate_payload(payload):
         requested_minutes = estimated_minutes
         duration_mode = "inferred_from_narration"
         warnings.append("target_duration_inferred_from_actual_narration")
-        if requested_minutes < 6:
-            warnings.append("long_form_runtime_below_6_minutes")
+        if not (6.0 <= requested_minutes <= 10.0):
+            issues.append("inferred_long_form_runtime_outside_6_to_10_minutes")
     elif not (6.0 <= requested_minutes <= 10.0):
         issues.append("target_duration_minutes_must_be_6_to_10")
-        requested_minutes = estimated_minutes
-    if not (3.0 <= requested_minutes <= 12.0):
-        issues.append("long_form_runtime_outside_3_to_12_minutes")
 
-    min_long_words = int(requested_minutes * words_per_minute * 0.85)
-    max_long_words = int(requested_minutes * words_per_minute * 1.15)
+    min_long_words = math.floor(requested_minutes * words_per_minute * 0.85)
+    max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15)
     if all_scene_text and duration_mode == "declared":
         if not (min_long_words <= len(words) <= max_long_words):
             issues.append(
