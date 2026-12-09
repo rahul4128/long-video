@@ -66,7 +66,7 @@ class LongAndShortContentQCTests(unittest.TestCase):
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
         self.assertEqual(report["durationMode"], "outside_6_to_10_minute_window")
-        self.assertIn("long_form_runtime_outside_6_to_10_minutes", report["issues"])
+        self.assertTrue(any(issue.startswith("long_form_runtime_outside_6_to_10_minutes:") for issue in report["issues"]), report["issues"])
 
     def test_adapts_declared_duration_to_actual_words_when_six_to_ten_minutes(self):
         payload = _payload([108] * 6)
