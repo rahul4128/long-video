@@ -1,0 +1,149 @@
+name: Recover Long Video (Reuse Existing Assets)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Original run containing approved Canva visuals and existing Shorts"
+        required: true
+        type: string
+        default: "48243358030"
+      story_file:
+        description: "Expanded story JSON filename inside data/replay_stories"
+        required: true
+        type: string
+        default: "manual_dispatch_payload_48243358030.json"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  recover-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate recovery inputs
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          STORY_FILE: ${{ inputs.story_file }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]{4,20}$ ]] || { echo "::error::Invalid source run ID"; exit 1; }
+          [[ "$STORY_FILE" =~ ^[A-Za-z0-9._-]+\.json$ ]] || { echo "::error::Invalid story filename"; exit 1; }
+
+      - name: Checkout selected branch
+        uses: actions/checkout@v7
+
+      - name: Download original generated assets (includes existing visuals)
+        uses: actions/download-artifact@v7
+        with:
+          name: generated-assets-${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          path: .
+
+      - name: Download existing Shorts render (no Shorts regeneration)
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-shorts-${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          path: out
+
+      - name: Download existing long thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          path: out
+
+      - name: Download existing Shorts thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-shorts-${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          path: out
+
+      - name: Verify cached visual assets and episode inputs
+        env:
+          RECOVERY_STORY_FILE: data/replay_stories/${{ inputs.story_file }}
+        run: |
+          set -euo pipefail
+          test -s public/props.json
+          test -d public/images
+          test -s public/props_shorts.json
+          test -s out/final_video_shorts.mp4
+          test -s out/thumbnail.jpg
+          test -s out/thumbnail_shorts_final.jpg
+          test -s "$RECOVERY_STORY_FILE"
+          python -m json.tool "$RECOVERY_STORY_FILE" >/dev/null
+          echo "Cached visuals, existing Shorts and both thumbnails are present."
+
+      - name: Install Python and FFmpeg dependencies
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Generate only the six new Hindi narration segments and update long props
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
+          GEMINI_TTS_STYLE: ${{ vars.GEMINI_TTS_STYLE || '' }}
+          RECOVERY_STORY_FILE: data/replay_stories/${{ inputs.story_file }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: python scripts/recover_long_narration.py
+
+      - name: Install Node dependencies
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm install --no-audit --no-fund
+
+      - name: Render only the long video
+        run: |
+          npx remotion render DevotionalComposition out/final_video.mp4 \
+            --props=public/props.json \
+            --concurrency=$(nproc) \
+            --codec=h264 --crf=21 --offthreadvideo-video-threads=2
+
+      - name: Master and verify long-video audio
+        run: |
+          python scripts/master_final_audio.py --input out/final_video.mp4 \
+            --output out/final_video.mastered.mp4 --report out/audio_master_long.json
+          mv -f out/final_video.mastered.mp4 out/final_video.mp4
+
+      - name: Run media QC against recovered long video and reused Shorts
+        run: |
+          python scripts/validate_final_audio.py
+          python qc.py
+
+      - name: Upload private recovery review artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: private-long-recovery-${{ github.run_id }}
+          path: |
+            out/final_video.mp4
+            out/audio_master_long.json
+            out/audio_master_shorts.json
+            out/qc_report.json
+            out/long_recovery_report.json
+            out/metadata.json
+            out/thumbnail.jpg
+            out/thumbnail_shorts_final.jpg
+            out/final_video_shorts.mp4
+          if-no-files-found: warn
+          retention-days: 14
