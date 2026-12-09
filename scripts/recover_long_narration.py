@@ -6,7 +6,9 @@ import re
 import subprocess
 from pathlib import Path
 
-from scripts.gemini_tts import generate_gemini_audio
+# This workflow executes the file directly (python scripts/recover_long_narration.py),
+# so Python places the scripts/ directory—not the repository root—on sys.path.
+from gemini_tts import generate_gemini_audio
 
 STORY = Path(os.environ.get("RECOVERY_STORY_FILE", "data/replay_stories/manual_dispatch_payload_48243358030.json"))
 PROPS = Path("public/props.json")
