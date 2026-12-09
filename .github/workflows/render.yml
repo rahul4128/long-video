@@ -177,6 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           export DISPATCH_PAYLOAD="$(python -c 'import json; print(json.dumps(json.load(open("out/replay_inputs.json", encoding="utf-8"))["payload"], ensure_ascii=False))')"
+          export REQUIRE_INDEPENDENT_QA=true
           python content_qc.py
       - name: Save pre-render content-QC report
         if: always()
