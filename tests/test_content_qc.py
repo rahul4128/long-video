@@ -66,18 +66,15 @@ class LongAndShortContentQCTests(unittest.TestCase):
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
         self.assertEqual(report["durationMode"], "outside_6_to_10_minute_window")
-        self.assertTrue(any(issue.startswith("long_form_runtime_outside_6_to_10_minutes:") for issue in report["issues"]), report["issues"])
+        self.assertTrue(any(issue.startswith("long_narration_word_count_outside_700_to_1200:") for issue in report["issues"]), report["issues"])
 
-    def test_adapts_declared_duration_to_actual_words_when_six_to_ten_minutes(self):
+    def test_rejects_648_words_even_if_adaptive_estimate_would_reach_six_minutes(self):
         payload = _payload([108] * 6)
         payload["_meta"]["target_duration_minutes"] = 7.5
         report = validate_payload(payload)
-        self.assertTrue(report["ok"], report["issues"])
+        self.assertFalse(report["ok"])
         self.assertEqual(report["longNarrationWords"], 648)
-        self.assertEqual(report["wordsPerMinute"], 100)
-        self.assertEqual(report["requestedLongMinutes"], 6.5)
-        self.assertEqual(report["durationMode"], "adapted_to_actual_narration")
-        self.assertIn("target_duration_adapted_to_actual_narration", report["warnings"])
+        self.assertIn("long_narration_word_count_outside_700_to_1200:648", report["issues"])
 
     def test_rejects_narration_that_is_too_short_even_at_slowest_pace(self):
         payload = _payload([40] * 6)
@@ -87,11 +84,11 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertTrue(any(issue.startswith("long_form_runtime_outside_6_to_10_minutes:") for issue in report["issues"]), report["issues"])
 
     def test_adapts_long_narration_to_maximum_natural_pace(self):
-        payload = _payload([201] * 6)
+        payload = _payload([200] * 6)
         payload["_meta"]["target_duration_minutes"] = 8
         report = validate_payload(payload)
         self.assertTrue(report["ok"], report["issues"])
-        self.assertEqual(report["longNarrationWords"], 1206)
+        self.assertEqual(report["longNarrationWords"], 1200)
         self.assertEqual(report["wordsPerMinute"], 160)
         self.assertEqual(report["durationMode"], "adapted_to_actual_narration")
 
