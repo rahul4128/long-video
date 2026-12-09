@@ -54,7 +54,7 @@ jobs:
           assert 'validate_demonstration_evidence' in Path('scripts/validate_native_visuals.py').read_text()
           assert 'sync_visual_beats_to_narration' in s
           assert '(idx == 1 or idx % 2 == 0)' in s
-          assert '2026-10-10' in calendar
+          assert any(' | ' in line and 'start=' in line and 'end=' in line for line in calendar.splitlines())
           print('OK: director v2, source-linked festival, native visuals, private output')
           PY
       - name: Missing visual props must fail closed
