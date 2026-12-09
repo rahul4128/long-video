@@ -219,6 +219,7 @@ def validate_payload(payload):
         warnings.append("narration_pace_reset_to_adaptive_range")
         words_per_minute = 130
 
+    min_long_words, max_long_words = 700, 1200
     if not (700 <= len(words) <= 1200):
         duration_mode = "outside_6_to_10_minute_window"
         issues.append(f"long_narration_word_count_outside_700_to_1200:{len(words)}")
