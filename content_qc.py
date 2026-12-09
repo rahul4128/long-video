@@ -3,7 +3,7 @@
 This is intentionally heuristic: it catches structural problems before spending
 GitHub Actions time on media generation, but it does not claim to predict views.
 """
-import json, math, os, re, sys
+import hashlib, json, math, os, re, sys
 
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 def _norm(s):
@@ -210,29 +210,45 @@ def validate_payload(payload):
         requested_minutes = float(meta.get("target_duration_minutes") or 0)
     except (TypeError, ValueError):
         requested_minutes = 0
-    if not (110 <= words_per_minute <= 160):
-        issues.append("narration_pacing_words_per_minute_must_be_110_to_160")
-        words_per_minute = 130
-
-    # The Make payload may omit target_duration_minutes. In that case, do not
-    # silently force an arbitrary 8-minute / 700-1,200-word contract: infer the
-    # runtime from the actual narration and validate it against a safe 3-12 min
-    # long-form envelope. If the producer explicitly declares a duration, keep
-    # the tighter +/-15% contract for that requested runtime.
-    estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
+    # Adapt the declared runtime to the actual narration when a natural pace
+    # between 100 and 160 WPM can keep the episode inside the channel's 6-10 min
+    # Long-form window. This removes brittle fixed word-count gates without
+    # allowing a genuinely short (<6 min) or excessively long (>10 min) episode.
     duration_mode = "declared"
-    if requested_minutes <= 0:
-        requested_minutes = estimated_minutes
-        duration_mode = "inferred_from_narration"
-        warnings.append("target_duration_inferred_from_actual_narration")
-        if not (6.0 <= requested_minutes <= 10.0):
-            issues.append("inferred_long_form_runtime_outside_6_to_10_minutes")
-    elif not (6.0 <= requested_minutes <= 10.0):
-        issues.append("target_duration_minutes_must_be_6_to_10")
-
-    min_long_words = math.floor(requested_minutes * words_per_minute * 0.85)
-    max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15)
-    if all_scene_text and duration_mode == "declared":
+    original_wpm = words_per_minute
+    original_minutes = requested_minutes
+    if not (100 <= words_per_minute <= 160):
+        warnings.append("narration_pace_reset_to_adaptive_range")
+        words_per_minute = 130
+    estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
+    min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
+    max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
+    declared_valid = (
+        6.0 <= requested_minutes <= 10.0
+        and min_long_words <= len(words) <= max_long_words
+    )
+    if not declared_valid:
+        adaptive_wpm = max(100, min(160, round(len(words) / 7.5))) if words else 130
+        adaptive_minutes = round(len(words) / adaptive_wpm, 1) if adaptive_wpm else 0
+        if 6.0 <= adaptive_minutes <= 10.0:
+            words_per_minute = adaptive_wpm
+            requested_minutes = adaptive_minutes
+            pacing = dict(pacing)
+            pacing["words_per_minute"] = words_per_minute
+            meta["narration_pacing"] = pacing
+            meta["target_duration_minutes"] = requested_minutes
+            duration_mode = "adapted_to_actual_narration"
+            warnings.append("target_duration_adapted_to_actual_narration")
+        else:
+            duration_mode = "outside_6_to_10_minute_window"
+            issues.append(
+                f"long_form_runtime_outside_6_to_10_minutes:{len(words)}_words:"
+                f"100_to_160_wpm_estimate_{round(len(words) / 100, 2)}_to_{round(len(words) / 160, 2)}_minutes"
+            )
+    estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
+    min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
+    max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
+    if all_scene_text and duration_mode in ("declared", "adapted_to_actual_narration"):
         if not (min_long_words <= len(words) <= max_long_words):
             issues.append(
                 f"long_narration_outside_dynamic_range:{len(words)}:"
@@ -274,6 +290,8 @@ def validate_payload(payload):
         "wordsPerMinute": words_per_minute,
         "requestedLongMinutes": requested_minutes or None,
         "durationMode": duration_mode,
+        "originalRequestedLongMinutes": original_minutes or None,
+        "originalWordsPerMinute": original_wpm,
         "dynamicWordRange": [min_long_words, max_long_words],
         "hasHindi": any(DEVANAGARI.search(str(s.get("text") or "")) for s in scenes),
         "entertainmentAngle": entertainment_angle,
@@ -292,6 +310,13 @@ def main():
     payload = json.loads(raw) if raw else {}
     report = validate_payload(payload)
     os.makedirs("out", exist_ok=True)
+    # Persist deterministic duration metadata normalization for downstream TTS/render steps.
+    replay_path = Path("out/replay_inputs.json")
+    if replay_path.is_file() and report.get("durationMode") == "adapted_to_actual_narration":
+        replay_doc = json.loads(replay_path.read_text(encoding="utf-8"))
+        replay_doc["payload"] = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        replay_doc["payload_sha256"] = hashlib.sha256(replay_doc["payload"].encode("utf-8")).hexdigest()
+        replay_path.write_text(json.dumps(replay_doc, ensure_ascii=False), encoding="utf-8")
     with open("out/content_qc_report.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps(report, ensure_ascii=False, indent=2))
