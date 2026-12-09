@@ -84,7 +84,7 @@ class LongAndShortContentQCTests(unittest.TestCase):
         payload["_meta"].pop("target_duration_minutes")
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
-        self.assertIn("long_form_runtime_outside_6_to_10_minutes", report["issues"])
+        self.assertTrue(any(issue.startswith("long_form_runtime_outside_6_to_10_minutes:") for issue in report["issues"]), report["issues"])
 
     def test_adapts_long_narration_to_maximum_natural_pace(self):
         payload = _payload([201] * 6)
