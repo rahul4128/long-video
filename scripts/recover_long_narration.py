@@ -15,7 +15,7 @@ AUDIO = Path("public/audio")
 
 
 def word_count(text):
-    return len(re.findall(r"\\S+", str(text or "").strip()))
+    return len(re.findall(r"\S+", str(text or "").strip()))
 
 
 def duration(path):
@@ -72,8 +72,8 @@ def main():
         if seconds < 5:
             raise SystemExit(f"Scene {index} audio is unexpectedly short ({seconds:.1f}s).")
 
-        # The cached shot/beat timestamps were generated against the old voice.
-        # Scale them to the new audio length so visual changes remain distributed
+        # Cached shot/beat timestamps were generated against the old voice.
+        # Scale them to the new audio length so visuals remain distributed
         # across the expanded narration instead of bunching up near the start.
         scale = seconds / old_scene_duration
         scale_timing_fields(visual_scene.get("shots"), scale,
@@ -82,20 +82,19 @@ def main():
                             "actualStartSeconds", "actualEndSeconds", "actualDurationSeconds")
         visual_scene["narration_chunk"] = narration
         visual_scene["durationInSeconds"] = round(seconds + 0.35, 2)
-        # Subtitles are disabled for this recovery; old word timings must not be reused.
         visual_scene["words"] = []
         durations.append(seconds)
         print(f"Scene {index}: {seconds:.1f}s; visual timing scale {scale:.3f}x", flush=True)
 
     total_seconds = sum(durations)
-    # Remotion adds 0.35s per scene; keep the final rendered composition inside 6-10 min.
+    # Remotion adds 0.35s per scene; keep the final composition inside 6-10 minutes.
     if not 360 <= total_seconds <= 597.9:
         raise SystemExit(
             f"New narration duration is {total_seconds:.1f}s; expected 360-597.9s "
             "so the rendered composition remains within 6-10 minutes. Stopping before video render."
         )
     props["scenes"] = rendered_scenes
-    PROPS.write_text(json.dumps(props, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    PROPS.write_text(json.dumps(props, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report = {
         "status": "passed",
         "source_run_id": os.environ.get("SOURCE_RUN_ID", ""),
@@ -112,7 +111,7 @@ def main():
         "publishing": False,
     }
     (OUT / "long_recovery_report.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
 
