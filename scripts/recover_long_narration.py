@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild long-form Hindi narration while proportionally retiming cached visuals."""
 import json
+import math
 import os
 import re
 import subprocess
@@ -43,30 +44,71 @@ def scale_timing_fields(items, scale, start_key, end_key, duration_key):
                 item[duration_key] = round(new_end - new_start, 3)
 
 
+def validate_recovery_inputs(payload, props):
+    """Validate every deterministic story/visual condition before paid TTS calls."""
+    if not isinstance(payload, dict):
+        raise SystemExit("Story gate failed: payload must be a JSON object.")
+    long_video = payload.get("long_video")
+    source_scenes = long_video.get("scenes") if isinstance(long_video, dict) else None
+    if not isinstance(source_scenes, list):
+        raise SystemExit("Story gate failed: long_video.scenes must be a list.")
+    if len(source_scenes) != 6:
+        raise SystemExit(f"Story gate failed: scenes={len(source_scenes)}; expected exactly 6.")
+    narrations = []
+    for index, scene in enumerate(source_scenes, start=1):
+        if not isinstance(scene, dict):
+            raise SystemExit(f"Scene {index} must be a JSON object.")
+        narration = str(scene.get("text") or scene.get("narration_chunk") or "").strip()
+        if not narration:
+            raise SystemExit(f"Scene {index} has empty narration.")
+        if len(" ".join(narration.split())) > 12500:
+            raise SystemExit(f"Scene {index} narration exceeds Gemini TTS's 12500-character limit.")
+        narrations.append(narration)
+
+    total_words = sum(word_count(text) for text in narrations)
+    if not 700 <= total_words <= 1200:
+        raise SystemExit(
+            f"Story gate failed: words={total_words}; expected 700-1200 across 6 scenes."
+        )
+    if not isinstance(props, dict) or not isinstance(props.get("scenes"), list):
+        raise SystemExit("Cached visual props must contain a scenes list.")
+    rendered_scenes = props["scenes"]
+    if len(rendered_scenes) != 6:
+        raise SystemExit(
+            f"Cached visual props contain {len(rendered_scenes)} scenes, expected 6."
+        )
+    old_durations = []
+    for index, visual_scene in enumerate(rendered_scenes, start=1):
+        if not isinstance(visual_scene, dict):
+            raise SystemExit(f"Cached visual scene {index} must be a JSON object.")
+        try:
+            old_duration = float(visual_scene.get("durationInSeconds") or 0)
+        except (TypeError, ValueError):
+            old_duration = 0
+        if not math.isfinite(old_duration) or old_duration <= 0:
+            raise SystemExit(
+                f"Scene {index} has invalid cached duration; refusing to retime visuals."
+            )
+        old_durations.append(old_duration)
+    return source_scenes, rendered_scenes, narrations, old_durations, total_words
+
+
 def main():
     if not os.environ.get("GEMINI_API_KEY", "").strip():
         raise SystemExit("GEMINI_API_KEY is missing; refusing to use a different voice engine.")
     payload = json.loads(STORY.read_text(encoding="utf-8"))
-    source_scenes = payload.get("long_video", {}).get("scenes", [])
-    total_words = sum(word_count(s.get("text") or s.get("narration_chunk")) for s in source_scenes)
-    if len(source_scenes) != 6 or not 700 <= total_words <= 1200:
-        raise SystemExit(f"Story gate failed: scenes={len(source_scenes)}, words={total_words}; expected 6 scenes and 700-1200 words.")
     if not PROPS.exists():
         raise SystemExit("Cached public/props.json is missing; cannot safely reuse original visuals.")
     props = json.loads(PROPS.read_text(encoding="utf-8"))
-    rendered_scenes = props.get("scenes", [])
-    if len(rendered_scenes) != 6:
-        raise SystemExit(f"Cached visual props contain {len(rendered_scenes)} scenes, expected 6.")
+    source_scenes, rendered_scenes, narrations, old_durations, total_words = (
+        validate_recovery_inputs(payload, props)
+    )
     AUDIO.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     durations = []
-    for index, (story_scene, visual_scene) in enumerate(zip(source_scenes, rendered_scenes), start=1):
-        narration = str(story_scene.get("text") or story_scene.get("narration_chunk") or "").strip()
-        if not narration:
-            raise SystemExit(f"Scene {index} has empty narration.")
-        old_scene_duration = float(visual_scene.get("durationInSeconds") or 0)
-        if old_scene_duration <= 0:
-            raise SystemExit(f"Scene {index} has invalid cached duration; refusing to retime visuals.")
+    for index, (narration, visual_scene, old_scene_duration) in enumerate(
+        zip(narrations, rendered_scenes, old_durations), start=1
+    ):
         audio_path = AUDIO / f"chunk_{index}.mp3"
         print(f"Generating Gemini Hindi narration {index}/6 ...", flush=True)
         generate_gemini_audio(narration, str(audio_path))
