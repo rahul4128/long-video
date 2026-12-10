@@ -19,6 +19,35 @@ def valid_inputs():
 
 
 class RecoveryPreflightTests(unittest.TestCase):
+    def test_pilot_runtime_projection_returns_wide_estimate(self):
+        from recover_long_narration import estimate_runtime_window
+        window = estimate_runtime_window(90, 180, 1080)
+        self.assertAlmostEqual(window["projected_seconds"], 540)
+        self.assertAlmostEqual(window["minimum_seconds"], 405)
+        self.assertAlmostEqual(window["maximum_seconds"], 675)
+
+    def test_pilot_runtime_accepts_estimate_that_overlaps_target(self):
+        from recover_long_narration import estimate_runtime_window, require_runtime_window
+        window = estimate_runtime_window(75, 180, 1080)
+        require_runtime_window(window)
+
+    def test_pilot_runtime_rejects_too_fast_before_remaining_tts_calls(self):
+        from recover_long_narration import estimate_runtime_window, require_runtime_window
+        window = estimate_runtime_window(35, 180, 1080)
+        with self.assertRaisesRegex(SystemExit, "remaining five Gemini segments"):
+            require_runtime_window(window)
+
+    def test_pilot_runtime_rejects_too_slow_before_remaining_tts_calls(self):
+        from recover_long_narration import estimate_runtime_window, require_runtime_window
+        window = estimate_runtime_window(130, 180, 1080)
+        with self.assertRaisesRegex(SystemExit, "remaining five Gemini segments"):
+            require_runtime_window(window)
+
+    def test_pilot_runtime_rejects_invalid_measurements(self):
+        from recover_long_narration import estimate_runtime_window
+        with self.assertRaises(ValueError):
+            estimate_runtime_window(0, 180, 1080)
+
     def test_accepts_six_valid_scenes_and_cached_durations(self):
         payload, props = valid_inputs()
         scenes, visuals, narrations, durations, words = validate_recovery_inputs(payload, props)
