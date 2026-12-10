@@ -44,6 +44,38 @@ def scale_timing_fields(items, scale, start_key, end_key, duration_key):
                 item[duration_key] = round(new_end - new_start, 3)
 
 
+def estimate_runtime_window(pilot_seconds, pilot_words, total_words, margin=0.25):
+    """Project total narration runtime from one completed scene, with a wide safety band."""
+    try:
+        seconds = float(pilot_seconds)
+        scene_words = int(pilot_words)
+        words = int(total_words)
+        tolerance = float(margin)
+    except (TypeError, ValueError):
+        raise ValueError("Pilot runtime inputs must be numeric.")
+    if not math.isfinite(seconds) or seconds <= 0 or scene_words <= 0 or words < scene_words:
+        raise ValueError("Pilot runtime inputs must be positive and internally consistent.")
+    if not 0 <= tolerance < 1:
+        raise ValueError("Runtime projection margin must be between 0 and 1.")
+    projected = seconds / scene_words * words
+    return {
+        "projected_seconds": projected,
+        "minimum_seconds": projected * (1 - tolerance),
+        "maximum_seconds": projected * (1 + tolerance),
+    }
+
+
+def require_runtime_window(window, minimum=360.0, maximum=597.9):
+    """Reject only when even the broad pilot estimate cannot fit the final composition."""
+    if window["maximum_seconds"] < minimum or window["minimum_seconds"] > maximum:
+        raise SystemExit(
+            "Pilot narration runtime is incompatible with the 6-10 minute target: "
+            f"projected {window['projected_seconds']:.1f}s "
+            f"(plausible {window['minimum_seconds']:.1f}-{window['maximum_seconds']:.1f}s). "
+            "Stopping before generating the remaining five Gemini segments."
+        )
+
+
 def validate_recovery_inputs(payload, props):
     """Validate every deterministic story/visual condition before paid TTS calls."""
     if not isinstance(payload, dict):
@@ -106,6 +138,7 @@ def main():
     AUDIO.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     durations = []
+    pilot_report = None
     for index, (narration, visual_scene, old_scene_duration) in enumerate(
         zip(narrations, rendered_scenes, old_durations), start=1
     ):
@@ -115,6 +148,21 @@ def main():
         seconds = duration(audio_path)
         if seconds < 5:
             raise SystemExit(f"Scene {index} audio is unexpectedly short ({seconds:.1f}s).")
+
+        # Use the first completed scene as a low-cost runtime pilot. If even a
+        # generous +/-25% projection cannot fit, stop before spending credits
+        # on the remaining five scenes.
+        if index == 1:
+            pilot_words = word_count(narration)
+            pilot_report = estimate_runtime_window(seconds, pilot_words, total_words)
+            print(
+                "Pilot runtime estimate: "
+                f"{pilot_report['projected_seconds']:.1f}s "
+                f"(plausible {pilot_report['minimum_seconds']:.1f}-"
+                f"{pilot_report['maximum_seconds']:.1f}s)",
+                flush=True,
+            )
+            require_runtime_window(pilot_report)
 
         # Cached shot/beat timestamps were generated against the old voice.
         # Scale them to the new audio length so visuals remain distributed
@@ -147,6 +195,7 @@ def main():
         "scene_count": len(source_scenes),
         "tts_engine": "gemini",
         "audio_durations_seconds": [round(x, 2) for x in durations],
+        "pilot_runtime_estimate": ({key: round(value, 2) for key, value in pilot_report.items()} if pilot_report else None),
         "total_audio_seconds": round(total_seconds, 2),
         "visual_timings_rebased": True,
         "visuals_reused": True,
