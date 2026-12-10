@@ -35,6 +35,29 @@ jobs:
       - name: Checkout selected branch
         uses: actions/checkout@v7
 
+      - name: Check source-run recovery artifacts before downloading
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}/artifacts?per_page=100" > out/source-artifacts.json
+          required=(
+            "generated-assets-${SOURCE_RUN_ID}"
+            "devotional-shorts-${SOURCE_RUN_ID}"
+            "devotional-thumbnail-${SOURCE_RUN_ID}"
+            "devotional-thumbnail-shorts-${SOURCE_RUN_ID}"
+          )
+          for name in "${required[@]}"; do
+            if ! jq -e --arg name "$name" '.artifacts | any(.name == $name and .expired == false and .size_in_bytes > 0)' out/source-artifacts.json >/dev/null; then
+              echo "::error::Required recovery artifact '$name' is missing, expired, or empty."
+              echo "::error::Use a source run from the last 7 days, or generate fresh assets."
+              exit 1
+            fi
+            echo "Available: $name"
+          done
+
       - name: Download original generated assets (includes existing visuals)
         uses: actions/download-artifact@v7
         with:
