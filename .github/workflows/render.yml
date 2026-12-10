@@ -563,6 +563,8 @@ jobs:
 
       # Hand the generated files off to the two render jobs below. Short
       # retention since this is only needed for the rest of this one run.
+      # Keep source assets available for short-term recovery/re-render workflows.
+      # Seven days balances recovery time against artifact storage usage.
       - name: Upload generated assets
         uses: actions/upload-artifact@v7
         with:
@@ -590,7 +592,7 @@ jobs:
             out/color_continuity_report.json
             out/spoken_hindi_report.json
             out/voice_episode_report.json
-          retention-days: 1
+          retention-days: 7
 
   # ---------------------------------------------------------------
   # JOB 2 & JOB 3: Render the long video and the shorts video.
