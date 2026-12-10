@@ -11,7 +11,7 @@ from recover_long_narration import validate_recovery_inputs
 def valid_inputs():
     payload = {
         "long_video": {
-            "scenes": [{"text": ("कथा और धर्म का यह महत्वपूर्ण संदेश जीवन में कर्तव्य और धैर्य सिखाता है। " * 20)} for _ in range(6)]
+            "scenes": [{"text": ("कथा और धर्म का यह महत्वपूर्ण संदेश जीवन में कर्तव्य और धैर्य सिखाता है। " * 10)} for _ in range(6)]
         }
     }
     props = {"scenes": [{"durationInSeconds": 60} for _ in range(6)]}
