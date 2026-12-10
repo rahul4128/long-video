@@ -39,7 +39,7 @@ class RecoveryPreflightTests(unittest.TestCase):
 
     def test_pilot_runtime_rejects_too_slow_before_remaining_tts_calls(self):
         from recover_long_narration import estimate_runtime_window, require_runtime_window
-        window = estimate_runtime_window(130, 180, 1080)
+        window = estimate_runtime_window(140, 180, 1080)
         with self.assertRaisesRegex(SystemExit, "remaining five Gemini segments"):
             require_runtime_window(window)
 
