@@ -778,7 +778,7 @@ jobs:
         with:
           name: devotional-thumbnail-${{ github.run_id }}
           path: out/thumbnail.jpg
-          retention-days: 1
+          retention-days: 7
 
   # ---------------------------------------------------------------
   # JOB 4b: Same idea as JOB 4, but for the Shorts-specific 9:16
@@ -831,7 +831,7 @@ jobs:
         with:
           name: devotional-thumbnail-shorts-${{ github.run_id }}
           path: out/thumbnail_shorts_final.jpg
-          retention-days: 1
+          retention-days: 7
 
   # ---------------------------------------------------------------
   # JOB 4c: Automated media QC. Verifies final videos, thumbnails and every
