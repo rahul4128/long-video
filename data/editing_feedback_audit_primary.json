@@ -1,6 +1,6 @@
 {
   "account": "primary",
-  "generatedAt": "2026-12-06T04:30:22.685247+00:00",
+  "generatedAt": "2026-12-13T04:30:34.331549+00:00",
   "matchedVideos": [],
   "rejected": [
     {
@@ -24,12 +24,12 @@
       "githubRunId": "45951904384"
     },
     {
-      "reason": "not_mature_or_predates_render",
+      "reason": "missing_or_duplicate_video_metrics",
       "format": "long",
       "githubRunId": "46388763368"
     },
     {
-      "reason": "not_mature_or_predates_render",
+      "reason": "missing_or_duplicate_video_metrics",
       "format": "shorts",
       "githubRunId": "46388763368"
     }
