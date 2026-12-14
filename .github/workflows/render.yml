@@ -88,7 +88,7 @@ jobs:
   # Rerun with reuse_run_id on the latest branch instead of re-running Make.
   preflight:
     if: ${{ !inputs.canva_smoke_only && !inputs.gemini_tts_smoke_only }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
@@ -162,7 +162,11 @@ jobs:
 
       - name: Install test dependencies only
         run: |
-          sudo apt-get update -qq
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0" -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           pip install -r requirements.txt pynacl
 
@@ -219,7 +223,7 @@ jobs:
   # Safe manual test: one Gemini API call, no Make dispatch, video or publishing.
   gemini-tts-smoke:
     if: ${{ inputs.gemini_tts_smoke_only }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -233,7 +237,11 @@ jobs:
       - name: Install narration smoke dependencies
         run: |
           python -m pip install requests
-          sudo apt-get update -qq
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0" -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - name: Generate a single Hindi sample using Gemini TTS
         env:
@@ -256,7 +264,7 @@ jobs:
   # default branch; this job is reachable through the existing render.yml.
   canva-image-smoke:
     if: ${{ inputs.canva_smoke_only }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
       contents: read
@@ -270,7 +278,11 @@ jobs:
       - name: Install smoke dependencies (including FFprobe for image QC)
         run: |
           pip install requests "Pillow>=10,<12" pynacl
-          sudo apt-get update -qq
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0" -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           command -v ffprobe
           command -v ffmpeg
@@ -301,7 +313,7 @@ jobs:
   generate-assets:
     needs: preflight
     if: ${{ !inputs.preflight_only }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Own-voice IndicF5 on a CPU runner is slow; keep a generous ceiling.
     timeout-minutes: 90
     # Needed so the "Persist clip-usage history" step below can push
@@ -346,7 +358,9 @@ jobs:
       # step restores from cache and apt-get skips the network fetch.
       - name: Install System Dependencies (ffmpeg)
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
 
       - name: Install Python Dependencies
@@ -602,7 +616,7 @@ jobs:
   # ---------------------------------------------------------------
   render-long:
     needs: generate-assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -629,7 +643,9 @@ jobs:
 
       - name: Install System Dependencies (ffmpeg + fonts)
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -672,7 +688,7 @@ jobs:
 
   render-shorts:
     needs: generate-assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -697,7 +713,9 @@ jobs:
 
       - name: Install System Dependencies (ffmpeg + fonts)
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -736,7 +754,7 @@ jobs:
   # ---------------------------------------------------------------
   render-thumbnail:
     needs: generate-assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -761,7 +779,9 @@ jobs:
 
       - name: Install System Dependencies (ffmpeg + fonts)
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -789,7 +809,7 @@ jobs:
   # ---------------------------------------------------------------
   render-thumbnail-shorts:
     needs: generate-assets
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -814,7 +834,9 @@ jobs:
 
       - name: Install System Dependencies (ffmpeg + fonts)
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -839,13 +861,15 @@ jobs:
   # ---------------------------------------------------------------
   media-qc:
     needs: [generate-assets, render-long, render-shorts, render-thumbnail, render-thumbnail-shorts]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Install ffmpeg
         run: |
-          sudo apt-get update
+          # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
+          # are not needed for these Ubuntu packages and may intermittently return 403.
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Download generated assets
         uses: actions/download-artifact@v7
@@ -893,7 +917,7 @@ jobs:
   # ---------------------------------------------------------------
   publish-and-notify:
     needs: [preflight, generate-assets, render-long, render-shorts, render-thumbnail, render-thumbnail-shorts, media-qc]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
