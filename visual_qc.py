@@ -261,7 +261,9 @@ def assess_scene(scene, format_name="long", media_root="public/images"):
                 "shotIndex": index,
                 "duration": round(duration, 3),
                 "maximum": limits["maxShotSeconds"],
-                "blocking": False,
+                # A render must not pass visual QC while a static/unchanging
+                # shot exceeds the declared rhythm target after repair.
+                "blocking": True,
             })
             repair_targets.append({
                 "beatIndex": beat_index,
