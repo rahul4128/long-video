@@ -172,6 +172,30 @@ class StoryFirstStockTests(unittest.TestCase):
 
 
 
+    def test_unrepaired_long_visual_hold_blocks_final_qc(self):
+        with tempfile.TemporaryDirectory() as media_root:
+            Path(media_root, "shot1.jpg").write_bytes(b"synthetic-test-only")
+            Path(media_root, "shot2.jpg").write_bytes(b"synthetic-test-only")
+            scene = {
+                "scene_number": 1,
+                "visualBeats": [{"beatIndex": 1}, {"beatIndex": 2}],
+                "shots": [
+                    {"beatIndex": 1, "file": "shot1.jpg", "source": "ai_image",
+                     "startSeconds": 0.0, "endSeconds": 12.0,
+                     "syncedDurationSeconds": 12.0},
+                    {"beatIndex": 2, "file": "shot2.jpg", "source": "ai_image",
+                     "startSeconds": 12.0, "endSeconds": 20.0,
+                     "syncedDurationSeconds": 8.0},
+                ],
+                "durationInSeconds": 20.0,
+            }
+            report = assess_scene(scene, "long", media_root)
+            self.assertFalse(report["ok"])
+            long_hold = next(i for i in report["issues"] if i["code"] == "shot_too_long")
+            self.assertTrue(long_hold["blocking"])
+            target = next(t for t in report["repairTargets"] if t["reason"] == "shot_too_long")
+            self.assertEqual(target["action"], "split_visual")
+
     def test_generic_moral_reflection_does_not_trigger_meditation_broll(self):
         q = _build_queries({
             "videoSearchQuery": "ancient royal court assembly silence",
