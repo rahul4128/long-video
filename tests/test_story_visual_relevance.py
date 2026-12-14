@@ -196,6 +196,28 @@ class StoryFirstStockTests(unittest.TestCase):
             target = next(t for t in report["repairTargets"] if t["reason"] == "shot_too_long")
             self.assertEqual(target["action"], "split_visual")
 
+    def test_mahabharata_story_beats_get_specific_visual_search_queries(self):
+        dice = _build_queries({
+            "videoSearchQuery": "ancient palace ministers in distress",
+            "imagePrompt": "Shakuni and the royal dice game",
+        }, ["शकुनि", "ने", "चौपड़", "के", "पासे", "फेंके"], "Shakuni",
+            "playing dice", "Hastinapura court")
+        self.assertIn("ancient Indian royal dice game", dice[0])
+
+        draupadi = _build_queries({
+            "videoSearchQuery": "ancient royal court assembly silence",
+            "imagePrompt": "Draupadi before the Kuru elders",
+        }, ["द्रौपदी", "ने", "सभा", "में", "न्याय", "मांगा"], "Draupadi",
+            "asking a question", "Hastinapura court")
+        self.assertIn("Draupadi standing before silent Kuru elders", draupadi[0])
+
+        bhishma = _build_queries({
+            "videoSearchQuery": "wise elder in deep contemplation court",
+            "imagePrompt": "Bhishma in the royal court",
+        }, ["भीष्म", "पितामह", "मौन", "थे"], "Bhishma",
+            "silent", "Kuru court")
+        self.assertIn("Bhishma elder warrior seated", bhishma[0])
+
     def test_generic_moral_reflection_does_not_trigger_meditation_broll(self):
         q = _build_queries({
             "videoSearchQuery": "ancient royal court assembly silence",
