@@ -78,6 +78,21 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertEqual(report["durationMode"], "declared")
         self.assertTrue(any("long_narration_cannot_fit_locked_runtime" in issue for issue in report["issues"]))
 
+    def test_adapts_shorter_complete_script_to_natural_minimum_pace_and_runtime(self):
+        # Regression for the Dec 14 Make payload: 808 words cannot fit 7.5m
+        # at 110–160 WPM, but can truthfully fit 7.35m at 110 WPM.
+        payload = _payload([135, 135, 135, 135, 134, 134])
+        payload["_meta"]["target_duration_minutes"] = 7.5
+        payload["_meta"]["narration_pacing"]["words_per_minute"] = 130
+        with patch.dict(os.environ, {"LOCK_REQUESTED_DURATION": "false"}):
+            report = validate_payload(payload)
+        self.assertTrue(report["ok"], report["issues"])
+        self.assertEqual(report["longNarrationWords"], 808)
+        self.assertEqual(report["wordsPerMinute"], 110)
+        self.assertEqual(report["requestedLongMinutes"], 7.35)
+        self.assertEqual(report["durationMode"], "adapted_target_duration")
+        self.assertEqual(report["dynamicWordRange"], [687, 930])
+
     def test_rejects_script_that_cannot_fit_declared_runtime_at_natural_voice_pace(self):
         payload = _payload([108] * 6)
         payload["_meta"]["target_duration_minutes"] = 7.5
