@@ -3617,10 +3617,12 @@ def sync_visual_beats_to_narration(scene: dict, shots: list, word_timings: list,
 # 5a. PHASE-8 PRE-RENDER VISUAL QC + TARGETED REPAIR
 # -------------------------------------------------------------
 def _visual_qc_max_repairs() -> int:
+    # Long-form stories commonly need 20+ targeted duration/framing repairs.
+    # Keep a finite cap, but do not silently leave most long holds uncorrected.
     try:
-        return max(1, min(12, int(os.getenv("VISUAL_QC_MAX_REPAIRS", "8") or 8)))
+        return max(1, min(40, int(os.getenv("VISUAL_QC_MAX_REPAIRS", "32") or 32)))
     except ValueError:
-        return 8
+        return 32
 
 
 def _visual_qc_repair_min_score() -> float:
