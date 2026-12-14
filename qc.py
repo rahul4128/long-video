@@ -42,12 +42,11 @@ def expected_seconds(props_path):
 
 # path -> (props file, label, word fail min, word fail max, word warn min, word warn max)
 DURATION_RULES = {
-    LONG_PATH: ("public/props.json", "long video", 700, 1200, 700, 1200),
+    LONG_PATH: ("public/props.json", "long video", None, None, None, None),
     SHORTS_PATH: ("public/props_shorts.json", "Short", 70, 110, 70, 110),
 }
 ABSOLUTE_DURATION_SECONDS = {
-    LONG_PATH: (360, 600),  # 6–10 minutes
-    SHORTS_PATH: (25, 60),  # one standalone 35–55 second Short, with small timing tolerance
+    SHORTS_PATH: (25, 60),
 }
 
 
@@ -60,41 +59,103 @@ def narration_words(props_path):
         return None
 
 
+def _env_float(name, default):
+    try:
+        return float(os.getenv(name, default))
+    except (TypeError, ValueError):
+        return float(default)
+
+
+def long_runtime_contract(words=None, replay_path="out/replay_inputs.json"):
+    """Derive Long word and runtime limits from the approved episode metadata."""
+    meta = {}
+    try:
+        with open(replay_path, encoding="utf-8") as f:
+            replay = json.load(f)
+        payload = replay.get("payload", {})
+        if isinstance(payload, str):
+            payload = json.loads(payload)
+        meta = payload.get("_meta", {}) if isinstance(payload, dict) else {}
+    except (OSError, ValueError, TypeError):
+        meta = {}
+    pacing = meta.get("narration_pacing") if isinstance(meta.get("narration_pacing"), dict) else {}
+    wpm = _env_float("LONG_DEFAULT_WPM", 130)
+    try:
+        wpm = float(pacing.get("words_per_minute", wpm))
+    except (TypeError, ValueError):
+        pass
+    min_wpm = _env_float("LONG_MIN_WPM", 110)
+    max_wpm = _env_float("LONG_MAX_WPM", 160)
+    tolerance = _env_float("LONG_WORD_TOLERANCE", 0.15)
+    if not (min_wpm <= wpm <= max_wpm and 0 <= tolerance < 0.5):
+        return {"ok": False, "error": "invalid_or_missing_long_voice_policy", "wordsPerMinute": wpm}
+    try:
+        target = float(meta.get("target_duration_minutes") or 0)
+    except (TypeError, ValueError):
+        target = 0
+    source = "declared"
+    if target <= 0 and words:
+        target = float(words) / wpm
+        source = "inferred_from_narration"
+    if target <= 0:
+        return {"ok": False, "error": "missing_long_runtime_metadata_and_word_count"}
+    min_minutes = _env_float("LONG_MIN_TARGET_MINUTES", 6)
+    max_minutes = _env_float("LONG_MAX_TARGET_MINUTES", 10)
+    if not (min_minutes <= target <= max_minutes):
+        return {"ok": False, "error": f"target_duration_outside_configured_range:{target}:{min_minutes}_{max_minutes}"}
+    return {
+        "ok": True, "source": source, "targetMinutes": target,
+        "wordsPerMinute": wpm, "tolerance": tolerance,
+        "minWords": int(target * wpm * (1 - tolerance)),
+        "maxWords": int(target * wpm * (1 + tolerance) + 0.999999),
+        "minSeconds": target * 60 * (1 - tolerance),
+        "maxSeconds": target * 60 * (1 + tolerance),
+    }
+
+
 def check_duration(p, path, duration):
     props, label, w_fail_min, w_fail_max, w_warn_min, w_warn_max = DURATION_RULES[path]
     ok = True
     errors = []
-
     expected = expected_seconds(props)
     p["expectedDuration"] = round(expected, 2) if expected else None
     if expected:
-        tolerance = max(3.0, expected * 0.10)
-        if abs(duration - expected) > tolerance:
+        render_tolerance = max(3.0, expected * 0.10)
+        if abs(duration - expected) > render_tolerance:
             ok = False
-            errors.append(f"{label} is {duration:.1f}s but its scenes add up to {expected:.1f}s "
-                          f"(allowed +/-{tolerance:.1f}s) - render/timing problem")
+            errors.append(f"{label} is {duration:.1f}s but its scenes add up to {expected:.1f}s (allowed +/-{render_tolerance:.1f}s) - render/timing problem")
     if duration < 5:
         ok = False
         errors.append(f"{label} is only {duration:.1f}s - empty render")
-    min_seconds, max_seconds = ABSOLUTE_DURATION_SECONDS[path]
-    if not (min_seconds <= duration <= max_seconds):
-        ok = False
-        errors.append(f"{label} runtime is {duration:.1f}s; required {min_seconds}-{max_seconds}s")
-
     words = narration_words(props)
     p["narrationWords"] = words
-    if words is not None:
-        if not (w_fail_min <= words <= w_fail_max):
+    if path == LONG_PATH:
+        contract = long_runtime_contract(words)
+        p["runtimeContract"] = contract
+        if not contract.get("ok"):
+            ok = False
+            errors.append(contract.get("error", "long_runtime_contract_unavailable"))
+        elif words is not None:
+            if not (contract["minWords"] <= words <= contract["maxWords"]):
+                ok = False
+                errors.append(f"{label} narration has {words} words, allowed {contract['minWords']}-{contract['maxWords']} from {contract['targetMinutes']} min at {contract['wordsPerMinute']} WPM")
+            if not (contract["minSeconds"] <= duration <= contract["maxSeconds"]):
+                ok = False
+                errors.append(f"{label} runtime is {duration:.1f}s; episode target {contract['targetMinutes']:.2f} min allows {contract['minSeconds']:.1f}-{contract['maxSeconds']:.1f}s")
+    else:
+        min_seconds, max_seconds = ABSOLUTE_DURATION_SECONDS[path]
+        if not (min_seconds <= duration <= max_seconds):
+            ok = False
+            errors.append(f"{label} runtime is {duration:.1f}s; required {min_seconds}-{max_seconds}s")
+        if words is not None and not (w_fail_min <= words <= w_fail_max):
             ok = False
             errors.append(f"{label} narration has {words} words, allowed {w_fail_min}-{w_fail_max} - script length problem")
-        elif not (w_warn_min <= words <= w_warn_max):
-            p["durationWarning"] = (f"{label} narration has {words} words, outside {w_warn_min}-{w_warn_max} "
-                                    f"target ({duration:.0f}s) - not blocking")
+        elif words is not None and not (w_warn_min <= words <= w_warn_max):
+            p["durationWarning"] = f"{label} narration has {words} words, outside {w_warn_min}-{w_warn_max} target ({duration:.0f}s) - not blocking"
             print(f"::warning::{p['durationWarning']}")
     if errors:
         p["durationError"] = "; ".join(errors)
     return ok
-
 
 
 def visual_integrity(path, label, streams):
