@@ -158,7 +158,7 @@ _BEAT_STOCK_CONCEPTS = (
      "glass of drinking water closeup hands"),
     (("फल", "सात्विक", "आहार", "food", "fruits"),
      "Indian vegetarian fruit food thali closeup"),
-    (("चिंता", "विचार", "तनाव", "मन", "ध्यान", "mental", "focus", "meditation"),
+    (("ध्यान", "ध्यानस्थ", "meditation", "meditating"),
      "Indian adult quietly meditating indoors"),
     (("दीया", "दीप", "आरती", "aarti", "lamp"),
      "traditional Hindu puja oil lamp diya flame"),
