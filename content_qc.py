@@ -256,17 +256,23 @@ def validate_payload(payload):
                 duration_mode = "adapted_voice_pace"
                 warnings.append("voice_pace_adapted_to_actual_narration")
         else:
-            fitted_minutes = len(words) / min_wpm if required_wpm < min_wpm else len(words) / max_wpm
-            if min_minutes <= fitted_minutes <= max_minutes:
-                requested_minutes = round(fitted_minutes, 2)
-                words_per_minute = min_wpm if required_wpm < min_wpm else max_wpm
-                duration_mode = "adapted_target_duration"
-                warnings.append("target_duration_adapted_to_actual_narration")
-            else:
+            if os.getenv("LOCK_REQUESTED_DURATION", "false").strip().lower() in ("1", "true", "yes"):
                 issues.append(
-                    f"long_narration_cannot_fit_configured_runtime_and_voice_range:{len(words)}:"
-                    f"{min_minutes}_{max_minutes}_minutes_at_{min_wpm}_{max_wpm}_wpm"
+                    f"long_narration_cannot_fit_locked_runtime_and_voice_range:{len(words)}:"
+                    f"requested_{requested_minutes}_minutes_at_{min_wpm}_{max_wpm}_wpm"
                 )
+            else:
+                fitted_minutes = len(words) / min_wpm if required_wpm < min_wpm else len(words) / max_wpm
+                if min_minutes <= fitted_minutes <= max_minutes:
+                    requested_minutes = round(fitted_minutes, 2)
+                    words_per_minute = min_wpm if required_wpm < min_wpm else max_wpm
+                    duration_mode = "adapted_target_duration"
+                    warnings.append("target_duration_adapted_to_actual_narration")
+                else:
+                    issues.append(
+                        f"long_narration_cannot_fit_configured_runtime_and_voice_range:{len(words)}:"
+                        f"{min_minutes}_{max_minutes}_minutes_at_{min_wpm}_{max_wpm}_wpm"
+                    )
 
     pacing = dict(pacing)
     pacing["words_per_minute"] = int(round(words_per_minute))
