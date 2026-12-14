@@ -3,7 +3,6 @@ import json
 import os
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from qc import long_runtime_contract
 
@@ -27,7 +26,7 @@ class LongRuntimeContractTests(unittest.TestCase):
             with open(replay, "w", encoding="utf-8") as f:
                 json.dump({"payload": {"_meta": {"narration_pacing": {"words_per_minute": 130}}}}, f)
             contract = long_runtime_contract(900, replay)
-        self.assertGreater(337.5, 330)
+        self.assertFalse(contract["minSeconds"] <= 330 <= contract["maxSeconds"])
 
     def test_rejects_runtime_slower_than_min_voice_rate(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -35,7 +34,7 @@ class LongRuntimeContractTests(unittest.TestCase):
             with open(replay, "w", encoding="utf-8") as f:
                 json.dump({"payload": {"_meta": {"narration_pacing": {"words_per_minute": 130}}}}, f)
             contract = long_runtime_contract(900, replay)
-        self.assertGreater(contract["maxSeconds"], 490)
+        self.assertFalse(contract["minSeconds"] <= 500 <= contract["maxSeconds"])
 
 
 if __name__ == "__main__":
