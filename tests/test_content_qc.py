@@ -65,7 +65,7 @@ class LongAndShortContentQCTests(unittest.TestCase):
         payload["_meta"].pop("target_duration_minutes")
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
-        self.assertIn("long_narration_cannot_fit_configured_runtime_and_voice_range:480", report["issues"])
+        self.assertTrue(any(issue.startswith("long_narration_cannot_fit_configured_runtime_and_voice_range:480:") for issue in report["issues"]), report["issues"])
 
     def test_rejects_script_that_cannot_fit_declared_runtime_at_natural_voice_pace(self):
         payload = _payload([108] * 6)
