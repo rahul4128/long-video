@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/render.yml'
       - 'content_qc.py'
+      - 'retention_audit.py'
+      - 'tests/test_retention_audit.py'
       - 'tests/test_content_qc.py'
       - 'generate_assets.py'
       - 'visual_qc.py'
@@ -30,7 +32,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Python syntax checks
-        run: python -m py_compile generate_assets.py director.py visual_qc.py content_qc.py scripts/validate_native_visuals.py scripts/visual_evidence.py
+        run: python -m py_compile generate_assets.py director.py visual_qc.py content_qc.py retention_audit.py scripts/validate_native_visuals.py scripts/visual_evidence.py
+      - name: Test opening retention audit
+        run: python -m unittest discover -s tests -p 'test_retention_audit.py' -v
       - name: Test instructional-visual evidence guard
         run: python -m unittest discover -s tests -p 'test_native_visual_guard.py'
       - name: Verify native render and review safety contracts
