@@ -171,5 +171,22 @@ class StoryFirstStockTests(unittest.TestCase):
         self.assertEqual(q, [])
 
 
+
+    def test_generic_moral_reflection_does_not_trigger_meditation_broll(self):
+        q = _build_queries({
+            "videoSearchQuery": "ancient royal court assembly silence",
+            "imagePrompt": "Hastinapura court and silent elders",
+        }, ["सभा", "का", "वह", "दृश्य", "हर", "किसी", "के", "मन"], "Hastinapura court",
+            "narrative moment", "palace")
+        self.assertNotIn("Indian adult quietly meditating indoors", q)
+        self.assertIn("ancient royal court assembly silence", q)
+
+    def test_explicit_meditation_can_still_use_meditation_visual(self):
+        q = _build_queries({
+            "videoSearchQuery": "person meditating",
+            "imagePrompt": "Indian adult meditation",
+        }, ["ध्यानस्थ", "व्यक्ति"], "person", "meditating", "indoors")
+        self.assertIn("Indian adult quietly meditating indoors", q)
+
 if __name__ == "__main__":
     unittest.main()
