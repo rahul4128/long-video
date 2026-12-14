@@ -239,7 +239,11 @@ def validate_payload(payload):
         duration_mode = "inferred_from_narration"
         warnings.append("target_duration_inferred_from_actual_narration")
     if not (min_minutes <= requested_minutes <= max_minutes):
-        issues.append(f"target_duration_outside_configured_range:{requested_minutes}:{min_minutes}_{max_minutes}")
+        if duration_mode == "inferred_from_narration":
+            requested_minutes = min_minutes if requested_minutes < min_minutes else max_minutes
+            warnings.append("inferred_runtime_clamped_to_configured_target_window")
+        else:
+            issues.append(f"target_duration_outside_configured_range:{requested_minutes}:{min_minutes}_{max_minutes}")
 
     # First adapt speaking pace to the requested runtime. If that pace would
     # leave the supported natural-voice range, adapt runtime instead. If neither
