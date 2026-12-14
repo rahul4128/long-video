@@ -169,9 +169,12 @@ jobs:
           pip install -r requirements.txt pynacl
 
       # Run the exact pre-render content gate on the cached Make payload.
+      # The declared runtime is a target, not a lock: a shorter complete script
+      # may use a slower natural pace and a truthful fitted runtime. QC still
+      # blocks anything that cannot reach six minutes at 110–160 WPM.
       # Validate exactly 6 Long scenes and 5 Shorts. Long runtime is adapted from
-      # actual narration words at a natural 100–160 WPM pace, constrained to
-      # 6–10 minutes with a dynamic +/-15% word range. Shorts remain 70–110 words.
+      # actual narration words at a natural 110–160 WPM pace, adapting the
+      # declared runtime when needed within 6–10 minutes. Shorts remain 70–110 words.
       # Independent Make QA must PASS before any media generation.
       # BEFORE paid media generation.
       - name: Enforce Long + Short content contract before media generation
@@ -180,7 +183,7 @@ jobs:
           set -euo pipefail
           export DISPATCH_PAYLOAD="$(python -c 'import json; print(json.dumps(json.load(open("out/replay_inputs.json", encoding="utf-8"))["payload"], ensure_ascii=False))')"
           export REQUIRE_INDEPENDENT_QA=true
-          export LOCK_REQUESTED_DURATION=true
+          export LOCK_REQUESTED_DURATION=false
           python content_qc.py
           python -m py_compile retention_audit.py
           python retention_audit.py
