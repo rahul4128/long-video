@@ -273,7 +273,7 @@ def validate_payload(payload):
     estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
     min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
     max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
-    if all_scene_text and duration_mode in ("declared", "adapted_to_actual_narration"):
+    if all_scene_text and duration_mode in ("declared", "adapted_to_actual_narration", "adapted_voice_pace", "adapted_target_duration", "inferred_from_narration"):
         if not (min_long_words <= len(words) <= max_long_words):
             issues.append(
                 f"long_narration_outside_dynamic_range:{len(words)}:"
