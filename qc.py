@@ -103,13 +103,28 @@ def long_runtime_contract(words=None, replay_path="out/replay_inputs.json"):
     max_minutes = _env_float("LONG_MAX_TARGET_MINUTES", 10)
     if not (min_minutes <= target <= max_minutes):
         return {"ok": False, "error": f"target_duration_outside_configured_range:{target}:{min_minutes}_{max_minutes}"}
+    min_words = int(target * wpm * (1 - tolerance))
+    max_words = int(target * wpm * (1 + tolerance) + 0.999999)
+    # Runtime must be checked against the actual narration length and the
+    # allowed speaking-rate range. Applying the word-count tolerance again
+    # to target minutes incorrectly rejects valid faster narration (e.g.
+    # 900 words at 156 WPM is valid under a 110–160 WPM voice policy).
+    if words:
+        min_seconds = float(words) / max_wpm * 60
+        max_seconds = float(words) / min_wpm * 60
+        runtime_basis = "actual_narration_words_and_voice_range"
+    else:
+        min_seconds = target * 60 * (1 - tolerance)
+        max_seconds = target * 60 * (1 + tolerance)
+        runtime_basis = "target_duration_tolerance"
     return {
         "ok": True, "source": source, "targetMinutes": target,
         "wordsPerMinute": wpm, "tolerance": tolerance,
-        "minWords": int(target * wpm * (1 - tolerance)),
-        "maxWords": int(target * wpm * (1 + tolerance) + 0.999999),
-        "minSeconds": target * 60 * (1 - tolerance),
-        "maxSeconds": target * 60 * (1 + tolerance),
+        "minWords": min_words,
+        "maxWords": max_words,
+        "minSeconds": min_seconds,
+        "maxSeconds": max_seconds,
+        "runtimeBasis": runtime_basis,
     }
 
 
