@@ -25,8 +25,8 @@ class LongAndShortMediaQCTests(unittest.TestCase):
         self.assertEqual(contract["wordsPerMinute"], 130)
         self.assertEqual(contract["minWords"], 884)
         self.assertEqual(contract["maxWords"], 1196)
-        self.assertEqual(contract["minSeconds"], 408)
-        self.assertEqual(contract["maxSeconds"], 552)
+        self.assertEqual(contract["minSeconds"], 390)
+        self.assertAlmostEqual(contract["maxSeconds"], 1040 / 110 * 60)
 
     def test_long_contract_changes_when_target_duration_or_pace_changes(self):
         replay = {
@@ -44,8 +44,8 @@ class LongAndShortMediaQCTests(unittest.TestCase):
         self.assertTrue(contract["ok"])
         self.assertEqual(contract["minWords"], 773)
         self.assertEqual(contract["maxWords"], 1047)
-        self.assertAlmostEqual(contract["minSeconds"], 331.5)
-        self.assertAlmostEqual(contract["maxSeconds"], 448.5)
+        self.assertAlmostEqual(contract["minSeconds"], 910 / 160 * 60)
+        self.assertAlmostEqual(contract["maxSeconds"], 910 / 110 * 60)
 
     def test_shorts_contract_remains_standalone_and_bounded(self):
         self.assertEqual(
