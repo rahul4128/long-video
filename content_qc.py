@@ -337,7 +337,10 @@ def main():
     os.makedirs("out", exist_ok=True)
     # Persist deterministic duration metadata normalization for downstream TTS/render steps.
     replay_path = Path("out/replay_inputs.json")
-    if replay_path.is_file() and report.get("durationMode") == "adapted_to_actual_narration":
+    if replay_path.is_file() and report.get("durationMode") in (
+        "adapted_to_actual_narration", "adapted_voice_pace",
+        "adapted_target_duration", "inferred_from_narration",
+    ):
         replay_doc = json.loads(replay_path.read_text(encoding="utf-8"))
         replay_doc["payload"] = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         replay_doc["payload_sha256"] = hashlib.sha256(replay_doc["payload"].encode("utf-8")).hexdigest()
