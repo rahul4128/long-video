@@ -193,7 +193,7 @@ def visual_integrity(path, label, streams):
             warnings.append("black-screen analysis unavailable")
         else:
             import re
-            spans = re.findall(r"black_start:([0-9.]+)\\s+black_end:([0-9.]+)\\s+black_duration:([0-9.]+)", r.stderr)
+            spans = re.findall(r"black_start:([0-9.]+)\s+black_end:([0-9.]+)\s+black_duration:([0-9.]+)", r.stderr)
             for start, end, length in spans:
                 if float(length) >= 3.0:
                     errors.append(f"extended black-screen interval {start}-{end}s ({length}s)")
