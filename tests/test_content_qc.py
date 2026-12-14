@@ -67,6 +67,17 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(any(issue.startswith("long_narration_cannot_fit_configured_runtime_and_voice_range:480:") for issue in report["issues"]), report["issues"])
 
+    def test_locked_runtime_rejects_silent_duration_adaptation(self):
+        payload = _payload([788, 0, 0, 0, 0, 0])
+        payload["_meta"]["target_duration_minutes"] = 7.5
+        payload["_meta"]["narration_pacing"]["words_per_minute"] = 130
+        with patch.dict(os.environ, {"LOCK_REQUESTED_DURATION": "true"}):
+            report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["requestedLongMinutes"], 7.5)
+        self.assertEqual(report["durationMode"], "declared")
+        self.assertTrue(any("long_narration_cannot_fit_locked_runtime" in issue for issue in report["issues"]))
+
     def test_rejects_script_that_cannot_fit_declared_runtime_at_natural_voice_pace(self):
         payload = _payload([108] * 6)
         payload["_meta"]["target_duration_minutes"] = 7.5
