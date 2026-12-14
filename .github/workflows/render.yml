@@ -164,7 +164,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           pip install -r requirements.txt pynacl
 
@@ -237,7 +237,7 @@ jobs:
           python -m pip install requests
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - name: Generate a single Hindi sample using Gemini TTS
         env:
@@ -276,7 +276,7 @@ jobs:
           pip install requests "Pillow>=10,<12" pynacl
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
           command -v ffprobe
           command -v ffmpeg
@@ -354,7 +354,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
 
       - name: Install Python Dependencies
@@ -639,7 +639,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -709,7 +709,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -775,7 +775,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -830,7 +830,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
       - name: Download generated assets
@@ -863,7 +863,7 @@ jobs:
         run: |
           # Refresh only Ubuntu archive indexes. Third-party Microsoft package feeds
           # are not needed for these Ubuntu packages and may intermittently return 403.
-          sudo apt-get update
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Download generated assets
         uses: actions/download-artifact@v7
