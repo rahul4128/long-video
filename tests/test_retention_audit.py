@@ -26,6 +26,14 @@ class OpeningRetentionAuditTests(unittest.TestCase):
         self.assertTrue(report["checks"]["noGenericIntro"])
         self.assertEqual(report["warnings"], [])
 
+    def test_accepts_json_encoded_make_payload(self):
+        import json
+        payload = {"long_video": {"scenes": [
+            {"text": "क्या यह निर्णय पूरे राज्य के लिए सबसे बड़ा खतरा बन सकता था?"}
+        ]}}
+        report = audit_opening(json.dumps(payload, ensure_ascii=False))
+        self.assertGreater(report["openingWordCount"], 0)
+
     def test_empty_payload_is_advisory_not_crash(self):
         report = audit_opening({})
         self.assertIn("opening_scene_missing", report["warnings"])
