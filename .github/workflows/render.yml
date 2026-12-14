@@ -181,12 +181,23 @@ jobs:
           export DISPATCH_PAYLOAD="$(python -c 'import json; print(json.dumps(json.load(open("out/replay_inputs.json", encoding="utf-8"))["payload"], ensure_ascii=False))')"
           export REQUIRE_INDEPENDENT_QA=true
           python content_qc.py
+          python -m py_compile retention_audit.py
+          python retention_audit.py
       - name: Save pre-render content-QC report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: content-qc-preflight-${{ github.run_id }}
           path: out/content_qc_report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Save advisory opening-retention audit
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opening-retention-audit-${{ github.run_id }}
+          path: out/retention_audit.json
           if-no-files-found: ignore
           retention-days: 14
 
@@ -214,7 +225,7 @@ jobs:
             test_p1_storytelling.py test_preflight_payload.py test_festival_date_gate.py test_festival_timing.py test_editing_performance_learning.py \
             test_render_style_feedback.py test_editing_style_engine.py \
             test_recover_long_narration.py test_recovery_preflight.py test_verified_edit_skills.py test_color_continuity.py \
-            test_master_final_audio.py test_validate_final_audio.py test_qc_duration.py test_content_qc.py; do
+            test_master_final_audio.py test_validate_final_audio.py test_qc_duration.py test_content_qc.py test_retention_audit.py; do
             python -m unittest discover -s tests -p "$name" -v
           done
 
