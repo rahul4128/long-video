@@ -1,0 +1,142 @@
+name: Re-run Media QC on Existing Render
+
+on:
+  push:
+    branches: [visual-director-v2]
+    paths:
+      - ".github/workflows/qc-existing-media.yml"
+      - "qc.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Existing render run whose generated media should be rechecked"
+        required: true
+        type: string
+        default: "49241600460"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: existing-media-qc-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  media-qc:
+    if: ${{ github.ref_name == 'visual-director-v2' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Select source render run
+        id: source
+        env:
+          INPUT_RUN_ID: ${{ inputs.source_run_id || '49241600460' }}
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_RUN_ID" =~ ^[0-9]{6,20}$ ]] || { echo "::error::Invalid source run ID"; exit 1; }
+          echo "run_id=$INPUT_RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Verify original render and successful render jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ steps.source.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/source-run.json
+          jq -e '
+            .head_branch == "visual-director-v2" and
+            .name == "Render Devotional Video (Long + Shorts)"
+          ' /tmp/source-run.json >/dev/null || {
+            echo "::error::Source run is not the expected render on visual-director-v2"; exit 1;
+          }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" > /tmp/source-jobs.json
+          for required in generate-assets render-long render-shorts render-thumbnail render-thumbnail-shorts; do
+            jq -e --arg n "$required" '.jobs | any(.name == $n and .conclusion == "success")' /tmp/source-jobs.json >/dev/null || {
+              echo "::error::Source prerequisite failed: $required"; exit 1;
+            }
+          done
+          jq -e '.jobs | any(.name == "media-qc" and .conclusion == "failure")' /tmp/source-jobs.json >/dev/null || {
+            echo "::error::Expected original media-qc job to be failed"; exit 1;
+          }
+
+      - name: Checkout updated QC code from visual-director-v2
+        uses: actions/checkout@v7
+
+      - name: Download existing generated assets (props and narration)
+        uses: actions/download-artifact@v7
+        with:
+          name: generated-assets-${{ steps.source.outputs.run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: .
+
+      - name: Download existing Long render and audio report
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-video-${{ steps.source.outputs.run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Download existing Shorts render and audio report
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-shorts-${{ steps.source.outputs.run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Download existing Long thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-${{ steps.source.outputs.run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Download existing Shorts thumbnail
+        uses: actions/download-artifact@v7
+        with:
+          name: devotional-thumbnail-shorts-${{ steps.source.outputs.run_id }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: out
+
+      - name: Install QC runtime dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install -r requirements.txt
+
+      - name: Verify recovered inputs before running QC
+        run: |
+          set -euo pipefail
+          for f in public/props.json public/props_shorts.json out/final_video.mp4 out/final_video_shorts.mp4 out/thumbnail.jpg out/thumbnail_shorts_final.jpg; do
+            test -s "$f" || { echo "::error::Missing recovered QC input: $f"; exit 1; }
+          done
+          test -d public/audio || { echo "::error::Narration audio directory missing"; exit 1; }
+
+      - name: Run current media QC against original rendered files
+        run: python qc.py
+
+      - name: Run final audio integrity validation
+        if: success()
+        run: python scripts/validate_final_audio.py
+
+      - name: Upload QC report and unchanged review media
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: existing-media-qc-${{ steps.source.outputs.run_id }}-${{ github.run_id }}
+          path: |
+            out/qc_report.json
+            out/final_video.mp4
+            out/final_video_shorts.mp4
+            out/thumbnail.jpg
+            out/thumbnail_shorts_final.jpg
+            out/audio_master_long.json
+            out/audio_master_shorts.json
+          if-no-files-found: warn
+          retention-days: 14
