@@ -62,6 +62,42 @@ def framing_issue(path, aspect_ratio):
             return "embedded horizontal letterbox / empty top and bottom bands"
     except (OSError, subprocess.SubprocessError):
         pass  # no false rejection on optional content analysis
+
+    # Landscape AI images can contain a second, bright or dark horizontal
+    # strip inside the 16:9 canvas. The portrait-only texture probe above can
+    # miss these because resizing to 64x128 compresses the strip to 1-2 rows.
+    # Inspect a proportion-preserving landscape sample and require matching
+    # flat bands at BOTH edges, across the central subject area.
+    if aspect_ratio == "16:9":
+        try:
+            from PIL import Image
+            with Image.open(path) as source:
+                sample = source.convert("L").resize((128, 72))
+            rows = [list(sample.crop((32, y, 96, y + 1)).getdata()) for y in range(72)]
+
+            def has_paired_edge_band(indices):
+                for polarity in ("bright", "dark"):
+                    longest = current = 0
+                    for y in indices:
+                        row = rows[y]
+                        mean = sum(row) / len(row)
+                        variance = sum((value - mean) ** 2 for value in row) / len(row)
+                        deviation = variance ** 0.5
+                        matches = (
+                            mean >= 225 and deviation <= 18
+                            if polarity == "bright"
+                            else mean <= 22 and deviation <= 18
+                        )
+                        current = current + 1 if matches else 0
+                        longest = max(longest, current)
+                    if longest >= 2:
+                        return True
+                return False
+
+            if has_paired_edge_band(range(0, 12)) and has_paired_edge_band(range(60, 72)):
+                return "embedded horizontal letterbox / paired flat edge bands"
+        except (OSError, ValueError):
+            pass  # optional image-content probe must never mask valid files
     return None
 
 
