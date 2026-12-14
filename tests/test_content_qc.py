@@ -60,37 +60,39 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertEqual(report["targetLongMinutes"], [6.8, 9.2])
         self.assertEqual(report["targetLongSeconds"], [408, 552])
 
-    def test_infers_runtime_but_rejects_below_six_minutes_even_at_slowest_pace(self):
+    def test_infers_runtime_and_rejects_only_when_policy_cannot_fit(self):
         payload = _payload([80] * 6)
         payload["_meta"].pop("target_duration_minutes")
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
-        self.assertEqual(report["durationMode"], "outside_6_to_10_minute_window")
-        self.assertTrue(any(issue.startswith("long_narration_word_count_outside_700_to_1200:") for issue in report["issues"]), report["issues"])
+        self.assertIn("long_narration_cannot_fit_configured_runtime_and_voice_range:480", report["issues"])
 
-    def test_rejects_648_words_even_if_adaptive_estimate_would_reach_six_minutes(self):
+    def test_rejects_script_that_cannot_fit_declared_runtime_at_natural_voice_pace(self):
         payload = _payload([108] * 6)
         payload["_meta"]["target_duration_minutes"] = 7.5
         report = validate_payload(payload)
         self.assertFalse(report["ok"])
         self.assertEqual(report["longNarrationWords"], 648)
-        self.assertIn("long_narration_word_count_outside_700_to_1200:648", report["issues"])
+        self.assertTrue(any("long_narration_cannot_fit_configured_runtime_and_voice_range" in issue for issue in report["issues"]))
 
-    def test_rejects_narration_that_is_too_short_even_at_slowest_pace(self):
-        payload = _payload([40] * 6)
-        payload["_meta"].pop("target_duration_minutes")
+    def test_accepts_under_700_words_when_episode_runtime_and_pace_fit(self):
+        payload = _payload([120] * 6)
+        payload["_meta"]["target_duration_minutes"] = 6
+        payload["_meta"]["narration_pacing"]["words_per_minute"] = 120
         report = validate_payload(payload)
-        self.assertFalse(report["ok"])
-        self.assertTrue(any(issue.startswith("long_form_runtime_outside_6_to_10_minutes:") for issue in report["issues"]), report["issues"])
+        self.assertTrue(report["ok"], report["issues"])
+        self.assertEqual(report["longNarrationWords"], 720)
+        self.assertEqual(report["wordsPerMinute"], 120)
+        self.assertEqual(report["durationMode"], "declared")
 
-    def test_adapts_long_narration_to_maximum_natural_pace(self):
+    def test_adapts_voice_pace_to_actual_narration(self):
         payload = _payload([200] * 6)
         payload["_meta"]["target_duration_minutes"] = 8
         report = validate_payload(payload)
         self.assertTrue(report["ok"], report["issues"])
         self.assertEqual(report["longNarrationWords"], 1200)
-        self.assertEqual(report["wordsPerMinute"], 160)
-        self.assertEqual(report["durationMode"], "adapted_to_actual_narration")
+        self.assertEqual(report["wordsPerMinute"], 150)
+        self.assertEqual(report["durationMode"], "adapted_voice_pace")
 
     def test_rejects_invalid_content_role(self):
         report = validate_payload(_payload([130] * 6, content_role="LONGFORM_HERO"))
