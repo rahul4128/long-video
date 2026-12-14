@@ -25,7 +25,7 @@ STAKE_SIGNALS = (
 def _text(scene):
     if not isinstance(scene, dict):
         return ""
-    return re.sub(r"\\s+", " ", str(scene.get("text") or scene.get("narration_chunk") or "")).strip()
+    return re.sub(r"\s+", " ", str(scene.get("text") or scene.get("narration_chunk") or "")).strip()
 
 
 def audit_opening(payload):
