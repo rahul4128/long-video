@@ -3,8 +3,10 @@ import json
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from qc import long_runtime_contract
+from qc import long_runtime_contract, visual_integrity
 
 
 class LongRuntimeContractTests(unittest.TestCase):
@@ -35,6 +37,20 @@ class LongRuntimeContractTests(unittest.TestCase):
                 json.dump({"payload": {"_meta": {"narration_pacing": {"words_per_minute": 130}}}}, f)
             contract = long_runtime_contract(900, replay)
         self.assertFalse(contract["minSeconds"] <= 500 <= contract["maxSeconds"])
+
+
+
+class BlackScreenParserTests(unittest.TestCase):
+    def test_detects_extended_black_screen_interval_from_ffmpeg_log(self):
+        streams = [{"codec_type": "video", "width": 1920, "height": 1080}]
+        fake = SimpleNamespace(
+            returncode=0,
+            stderr="black_start:12.000 black_end:16.000 black_duration:4.000",
+        )
+        with patch("qc.subprocess.run", return_value=fake):
+            errors, warnings = visual_integrity("unused.mp4", "long video", streams)
+        self.assertTrue(any("extended black-screen interval 12.000-16.000s" in e for e in errors))
+        self.assertEqual(warnings, [])
 
 
 if __name__ == "__main__":
