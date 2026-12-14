@@ -52,6 +52,35 @@ class ImageFramingTests(unittest.TestCase):
         self.assertIn("embedded horizontal letterbox", framing_issue(p, "9:16"))
 
 
+    def test_landscape_image_with_embedded_white_bands_is_rejected(self):
+        from PIL import Image, ImageDraw
+        import random
+        p = self.path("landscape_white_bands.jpg")
+        random.seed(7)
+        image = Image.new("RGB", (1280, 720))
+        pixels = image.load()
+        for y in range(720):
+            for x in range(1280):
+                base = 35 + (x * 20 // 1280) + (y * 12 // 720)
+                noise = random.randint(-8, 8)
+                pixels[x, y] = (base + noise, base + noise, base + noise)
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((320, 24, 960, 66), fill=(250, 250, 250))
+        draw.rectangle((320, 653, 960, 696), fill=(250, 250, 250))
+        image.save(p, "JPEG", quality=94)
+        self.assertIn("embedded horizontal letterbox", framing_issue(p, "16:9"))
+
+    def test_landscape_scene_with_bright_sky_and_dark_foreground_is_valid(self):
+        from PIL import Image, ImageDraw
+        p = self.path("landscape_scene.jpg")
+        image = Image.new("RGB", (1280, 720), (35, 35, 42))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((0, 0, 1279, 260), fill=(190, 175, 145))
+        draw.rectangle((0, 261, 1279, 719), fill=(45, 38, 34))
+        draw.ellipse((520, 110, 760, 350), fill=(225, 195, 120))
+        image.save(p, "JPEG", quality=94)
+        self.assertIsNone(framing_issue(p, "16:9"))
+
     def test_native_portrait_video_is_valid(self):
         p = self.path("portrait.mp4")
         subprocess.run(
