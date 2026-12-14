@@ -28,8 +28,22 @@ def _text(scene):
     return re.sub(r"\s+", " ", str(scene.get("text") or scene.get("narration_chunk") or "")).strip()
 
 
+def _as_dict(value):
+    """Accept native payload objects and JSON-encoded object strings from Make."""
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+            return parsed if isinstance(parsed, dict) else {}
+        except (TypeError, ValueError):
+            return {}
+    return {}
+
+
 def audit_opening(payload):
-    long_video = payload.get("long_video") or {}
+    payload = _as_dict(payload)
+    long_video = _as_dict(payload.get("long_video"))
     scenes = long_video.get("scenes") or []
     opening = _text(scenes[0]) if scenes else ""
     first_two = " ".join(_text(scene) for scene in scenes[:2])
