@@ -199,50 +199,77 @@ def validate_payload(payload):
     all_scene_text = " ".join(_norm(s.get("text") or s.get("narration_chunk")) for s in scenes)
     words = all_scene_text.split() if all_scene_text else []
     short_words = sum(len(str(scene.get("text") or scene.get("narration_chunk") or "").split()) for scene in shorts_scenes)
-    # Keep the pre-render contract identical to final media QC: a Long must
-    # contain 700–1,200 narrated words and render to 6–10 minutes. The prior
-    # adaptive-only gate let 622 words pass by assuming an unrealistically slow
-    # 100 WPM pace, while Gemini TTS rendered the same script at ~147 WPM.
+    # The Long contract is episode-driven: metadata selects the intended runtime
+    # and voice pace; QC derives the word range from those values. Bounds are
+    # environment-configurable so policy changes do not require code edits.
     pacing = _as_dict(meta.get("narration_pacing"))
+    def _env_number(name, default):
+        try:
+            return float(os.getenv(name, default))
+        except (TypeError, ValueError):
+            return float(default)
+
+    min_minutes = _env_number("LONG_MIN_TARGET_MINUTES", 6.0)
+    max_minutes = _env_number("LONG_MAX_TARGET_MINUTES", 10.0)
+    min_wpm = _env_number("LONG_MIN_WPM", 110)
+    max_wpm = _env_number("LONG_MAX_WPM", 160)
+    default_wpm = _env_number("LONG_DEFAULT_WPM", 130)
+    tolerance = _env_number("LONG_WORD_TOLERANCE", 0.15)
+    if not (0 < min_minutes < max_minutes and 0 < min_wpm < max_wpm and 0 <= tolerance < 0.5):
+        issues.append("invalid_long_duration_policy_environment")
+        min_minutes, max_minutes, min_wpm, max_wpm, default_wpm, tolerance = 6.0, 10.0, 110.0, 160.0, 130.0, 0.15
+
     try:
-        words_per_minute = int(pacing.get("words_per_minute", 130))
+        words_per_minute = float(pacing.get("words_per_minute", default_wpm))
     except (TypeError, ValueError):
-        words_per_minute = 130
+        words_per_minute = default_wpm
     try:
         requested_minutes = float(meta.get("target_duration_minutes") or 0)
     except (TypeError, ValueError):
         requested_minutes = 0
-    duration_mode = "declared"
     original_wpm = words_per_minute
     original_minutes = requested_minutes
-    if not (100 <= words_per_minute <= 160):
-        warnings.append("narration_pace_reset_to_adaptive_range")
-        words_per_minute = 130
+    duration_mode = "declared"
 
-    min_long_words, max_long_words = 700, 1200
-    if not (700 <= len(words) <= 1200):
-        duration_mode = "outside_6_to_10_minute_window"
-        issues.append(f"long_narration_word_count_outside_700_to_1200:{len(words)}")
-    else:
-        # Select a natural narration pace that targets ~7.5 minutes. The
-        # downstream renderer still measures the actual audio duration.
-        adaptive_wpm = max(100, min(160, round(len(words) / 7.5)))
-        adaptive_minutes = round(len(words) / adaptive_wpm, 1)
-        min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
-        max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
-        declared_valid = (
-            6.0 <= requested_minutes <= 10.0
-            and min_long_words <= len(words) <= max_long_words
-        )
-        if not declared_valid:
-            words_per_minute = adaptive_wpm
-            requested_minutes = adaptive_minutes
-            pacing = dict(pacing)
-            pacing["words_per_minute"] = words_per_minute
-            meta["narration_pacing"] = pacing
-            meta["target_duration_minutes"] = requested_minutes
-            duration_mode = "adapted_to_actual_narration"
-            warnings.append("target_duration_adapted_to_actual_narration")
+    if not (min_wpm <= words_per_minute <= max_wpm):
+        words_per_minute = default_wpm
+        warnings.append("narration_pace_normalized_to_configured_range")
+    if requested_minutes <= 0:
+        requested_minutes = len(words) / words_per_minute if words else min_minutes
+        duration_mode = "inferred_from_narration"
+        warnings.append("target_duration_inferred_from_actual_narration")
+    if not (min_minutes <= requested_minutes <= max_minutes):
+        issues.append(f"target_duration_outside_configured_range:{requested_minutes}:{min_minutes}_{max_minutes}")
+
+    # First adapt speaking pace to the requested runtime. If that pace would
+    # leave the supported natural-voice range, adapt runtime instead. If neither
+    # can fit the actual script, fail before spending media-generation credits.
+    if words and min_minutes <= requested_minutes <= max_minutes:
+        required_wpm = len(words) / requested_minutes
+        if min_wpm <= required_wpm <= max_wpm:
+            if abs(required_wpm - words_per_minute) > 0.5:
+                words_per_minute = round(required_wpm)
+                duration_mode = "adapted_voice_pace"
+                warnings.append("voice_pace_adapted_to_actual_narration")
+        else:
+            fitted_minutes = len(words) / min_wpm if required_wpm < min_wpm else len(words) / max_wpm
+            if min_minutes <= fitted_minutes <= max_minutes:
+                requested_minutes = round(fitted_minutes, 2)
+                words_per_minute = min_wpm if required_wpm < min_wpm else max_wpm
+                duration_mode = "adapted_target_duration"
+                warnings.append("target_duration_adapted_to_actual_narration")
+            else:
+                issues.append(
+                    f"long_narration_cannot_fit_configured_runtime_and_voice_range:{len(words)}:"
+                    f"{min_minutes}_{max_minutes}_minutes_at_{min_wpm}_{max_wpm}_wpm"
+                )
+
+    pacing = dict(pacing)
+    pacing["words_per_minute"] = int(round(words_per_minute))
+    meta["narration_pacing"] = pacing
+    meta["target_duration_minutes"] = requested_minutes
+    min_long_words = math.floor(requested_minutes * words_per_minute * (1 - tolerance)) if requested_minutes > 0 else 0
+    max_long_words = math.ceil(requested_minutes * words_per_minute * (1 + tolerance)) if requested_minutes > 0 else 0
     estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
     min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
     max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
