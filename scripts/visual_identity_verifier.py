@@ -49,18 +49,33 @@ MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "22.0"))
 MIN_MARGIN = float(os.getenv("VISUAL_IDENTITY_MIN_MARGIN", "3.5"))
 
 
-def _score_image(path, prompts):
+_MODEL_CACHE = {}
+
+
+def _load_model(model_name, pretrained):
+    key = (model_name, pretrained)
+    cached = _MODEL_CACHE.get(key)
+    if cached is not None:
+        return cached
     import torch
     import open_clip
+
+    model, _, preprocess = open_clip.create_model_and_transforms(
+        model_name, pretrained=pretrained
+    )
+    model = model.to("cpu").eval()
+    tokenizer = open_clip.get_tokenizer(model_name)
+    cached = (model, preprocess, tokenizer, torch)
+    _MODEL_CACHE[key] = cached
+    return cached
+
+
+def _score_image(path, prompts):
     from PIL import Image
 
     model_name = os.getenv("CLIP_MODEL", "ViT-B-32")
     pretrained = os.getenv("CLIP_PRETRAINED", "laion2b_s34b_b79k")
-    model, _, preprocess = open_clip.create_model_and_transforms(
-        model_name, pretrained=pretrained
-    )
-    tokenizer = open_clip.get_tokenizer(model_name)
-    model.eval()
+    model, preprocess, tokenizer, torch = _load_model(model_name, pretrained)
     with Image.open(path) as image:
         image_tensor = preprocess(image.convert("RGB")).unsqueeze(0)
     text_tensor = tokenizer(prompts)
