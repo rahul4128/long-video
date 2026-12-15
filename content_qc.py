@@ -280,6 +280,15 @@ def validate_payload(payload):
     meta["target_duration_minutes"] = requested_minutes
     min_long_words = math.floor(requested_minutes * words_per_minute * (1 - tolerance)) if requested_minutes > 0 else 0
     max_long_words = math.ceil(requested_minutes * words_per_minute * (1 + tolerance)) if requested_minutes > 0 else 0
+    # Gemini TTS does not reliably obey requested WPM. Guarantee the absolute
+    # six-minute floor even at the fastest supported natural narration rate
+    # before spending TTS/image credits.
+    absolute_min_long_words = math.ceil(min_minutes * max_wpm)
+    if words and len(words) < absolute_min_long_words:
+        issues.append(
+            f"long_narration_below_absolute_runtime_word_floor:{len(words)}:"
+            f"minimum_{absolute_min_long_words}_words_for_{min_minutes:g}_minutes_at_{max_wpm:g}_wpm"
+        )
     estimated_minutes = round(len(words) / words_per_minute, 2) if words_per_minute else 0
     min_long_words = math.floor(requested_minutes * words_per_minute * 0.85) if requested_minutes > 0 else 0
     max_long_words = math.ceil(requested_minutes * words_per_minute * 1.15) if requested_minutes > 0 else 0
@@ -328,6 +337,7 @@ def validate_payload(payload):
         "originalRequestedLongMinutes": original_minutes or None,
         "originalWordsPerMinute": original_wpm,
         "dynamicWordRange": [min_long_words, max_long_words],
+        "absoluteMinimumLongWords": absolute_min_long_words,
         "hasHindi": any(DEVANAGARI.search(str(s.get("text") or "")) for s in scenes),
         "entertainmentAngle": entertainment_angle,
         "festivalPriority": festival_priority,
