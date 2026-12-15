@@ -47,6 +47,18 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertFalse(verdict["verified"])
         self.assertEqual(verdict["reason"], "identity_verifier_unavailable")
 
+    def test_krishna_and_arjuna_scene_verifies_both_named_subjects(self):
+        calls = []
+        def scorer(path, prompts):
+            calls.append(prompts)
+            return [29.0, 18.0, 15.0]
+        verdict = verify_named_identity(
+            self.image, "Lord Krishna advises Arjuna", scorer=scorer,
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(set(verdict["entities"]), {"krishna", "arjuna"})
+        self.assertEqual(len(calls), 2)
+
     def test_non_named_scene_does_not_require_identity_model(self):
         verdict = verify_named_identity(self.image, "A peaceful sunrise over a river")
         self.assertTrue(verdict["verified"])
