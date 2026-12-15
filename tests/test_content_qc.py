@@ -147,6 +147,31 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertIn("independent_qa_not_pass:MISSING", report["issues"])
 
+    def test_normalizes_missing_episode_hashtags_before_media_gate(self):
+        from content_qc import normalize_episode_social_metadata
+        payload = _payload([180] * 6)
+        payload["_meta"]["experiment_id"] = "mahabharat_karna_dharma_dilemma_20261215"
+        payload["seo_metadata"]["instagram_caption"] = (
+            "Karna's difficult choice reveals the conflict between loyalty and truth. "
+            "What would you have chosen?"
+        )
+        payload["seo_metadata"]["instagram_long_caption"] = (
+            "Explore Karna's moral dilemma in the Mahabharata, from the truth of his birth "
+            "to his loyalty to Duryodhana. Share your perspective."
+        )
+        payload["seo_metadata"]["secondaryKeywords"] = [
+            "कर्ण और दुर्योधन", "महाभारत के रहस्य", "कर्ण का सच", "धर्म और निष्ठा"
+        ]
+        changes = normalize_episode_social_metadata(payload)
+        seo = payload["seo_metadata"]
+        self.assertIn("instagram_short_hashtags", changes)
+        self.assertIn("instagram_long_hashtags", changes)
+        self.assertGreaterEqual(len(__import__("re").findall(r"(?<!\\w)#[\\w]+", seo["instagram_caption"])), 3)
+        self.assertGreaterEqual(len(__import__("re").findall(r"(?<!\\w)#[\\w]+", seo["instagram_long_caption"])), 3)
+        self.assertGreaterEqual(len(seo["secondaryKeywords"]), 5)
+        report = validate_payload(payload)
+        self.assertFalse(any("instagram_" in issue for issue in report["issues"]), report["issues"])
+
     def test_rejects_missing_instagram_seo_captions(self):
         payload = _payload([130] * 6)
         payload["seo_metadata"].pop("instagram_caption")
