@@ -28,6 +28,11 @@ def candidate(semantic, entity, overall=.78, similarity=.31):
 
 
 class StoryFirstStockTests(unittest.TestCase):
+    def test_shorts_visual_rhythm_caps_a_single_shot_at_four_point_five_seconds(self):
+        from visual_qc import thresholds
+        self.assertEqual(thresholds("shorts")["maxShotSeconds"], 4.5)
+        self.assertEqual(thresholds("long")["maxShotSeconds"], 8.5)
+
     def test_run166_abstract_fallback_is_a_blocking_repair_not_a_warning(self):
         with tempfile.TemporaryDirectory() as media_root:
             Path(media_root, "filler.jpg").write_bytes(b"synthetic-test-only")
