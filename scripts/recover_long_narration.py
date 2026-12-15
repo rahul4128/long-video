@@ -98,9 +98,11 @@ def validate_recovery_inputs(payload, props):
         narrations.append(narration)
 
     total_words = sum(word_count(text) for text in narrations)
-    if not 700 <= total_words <= 1200:
+    if not 960 <= total_words <= 1600:
         raise SystemExit(
-            f"Story gate failed: words={total_words}; expected 700-1200 across 6 scenes."
+            f"Story gate failed: words={total_words}; expected 960-1600 across 6 scenes "
+            "to protect the six-minute minimum at up to 160 WPM. Regenerate the approved "
+            "script through the Make editorial workflow before retrying this recovery."
         )
     if not isinstance(props, dict) or not isinstance(props.get("scenes"), list):
         raise SystemExit("Cached visual props must contain a scenes list.")
@@ -128,7 +130,12 @@ def validate_recovery_inputs(payload, props):
 def main():
     if not os.environ.get("GEMINI_API_KEY", "").strip():
         raise SystemExit("GEMINI_API_KEY is missing; refusing to use a different voice engine.")
-    payload = json.loads(STORY.read_text(encoding="utf-8"))
+    story_data = json.loads(STORY.read_text(encoding="utf-8"))
+    # GitHub recovery artifacts store the approved payload inside a replay envelope.
+    # Direct/manual story files may still contain the payload at the top level.
+    payload = story_data.get("payload", story_data) if isinstance(story_data, dict) else story_data
+    if isinstance(payload, str):
+        payload = json.loads(payload)
     if not PROPS.exists():
         raise SystemExit("Cached public/props.json is missing; cannot safely reuse original visuals.")
     props = json.loads(PROPS.read_text(encoding="utf-8"))
