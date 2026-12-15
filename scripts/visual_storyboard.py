@@ -43,13 +43,31 @@ def storyboard(format_name, scenes, *, width=288, height=162):
     scenes = list(scenes or [])
     items = []
     for sc_index, scene in enumerate(scenes, 1):
+        beats = {
+            int(b.get("beatIndex") or i + 1): b
+            for i, b in enumerate(scene.get("visualBeats") or [])
+            if isinstance(b, dict)
+        }
         for shot_index, shot in enumerate(scene.get("shots") or [], 1):
             if not isinstance(shot, dict):
                 continue
+            beat_index = int(shot.get("beatIndex") or shot_index)
+            beat = beats.get(beat_index, {})
+            source = str(shot.get("source") or "unknown")
+            is_ai = source == "ai_image"
             items.append({
-                "scene": sc_index, "shot": shot_index, "beat": shot.get("beatIndex"),
-                "narration": str(shot.get("narrationCue") or ""),
-                "source": str(shot.get("source") or "unknown"),
+                "scene": sc_index, "shot": shot_index, "beat": beat_index,
+                "narration": str(shot.get("narrationCue") or beat.get("narrationText") or ""),
+                "subject": str(shot.get("subject") or beat.get("subject") or ""),
+                "action": str(beat.get("action") or ""),
+                "setting": str(beat.get("setting") or ""),
+                "visualPrompt": str(shot.get("visualPrompt") or shot.get("prompt") or ""),
+                "semanticVerification": (
+                    "manual_review_required" if is_ai else
+                    "metadata_scored_not_visual_proof" if shot.get("scoreBreakdown") else
+                    "unverified"
+                ),
+                "source": source,
                 "file": str(shot.get("file") or ""),
                 "type": shot.get("type"), "query": shot.get("queryUsed"),
                 "selectionScore": shot.get("selectionScore"),
@@ -95,7 +113,31 @@ def main():
         if path.is_file():
             doc = json.loads(path.read_text(encoding="utf-8"))
             counts[format_name] = storyboard(format_name, doc.get("scenes", []))
+    all_items = []
+    ai_items = []
+    for fmt in ("long", "shorts"):
+        p = OUTPUT / f"visual_storyboard_{fmt}.json"
+        if p.is_file():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            all_items.extend({**item, "format": fmt} for item in data)
+            ai_items.extend(item for item in data if item.get("semanticVerification") == "manual_review_required")
+    alignment = {
+        "status": "manual_review_required" if ai_items else "metadata_only_not_visual_proof",
+        "checkedFormats": [fmt for fmt in ("long", "shorts") if counts.get(fmt)],
+        "aiImagesRequireManualReview": len(ai_items),
+        "limitations": "Narration text, prompts, source metadata and CLIP scores do not prove the rendered image depicts the narrated subject/action. AI-generated images remain unverified until a human reviews the contact sheet against the narration ledger.",
+        "issues": [
+            {"format": item.get("format"), "scene": item.get("scene"), "shot": item.get("shot"),
+             "beat": item.get("beat"), "reason": "ai_image_semantics_not_visually_verified",
+             "narration": item.get("narration"), "subject": item.get("subject"), "file": item.get("file")}
+            for item in ai_items
+        ],
+    }
+    (OUTPUT / "visual_story_alignment_report.json").write_text(
+        json.dumps(alignment, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     print("Shot-by-shot visual review sheets:", counts, flush=True)
+    print(f"AI image semantic review required: {len(ai_items)}", flush=True)
 
 
 if __name__ == "__main__":
