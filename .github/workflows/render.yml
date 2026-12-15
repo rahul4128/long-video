@@ -397,6 +397,68 @@ jobs:
       - name: Install Python dependencies for final audio mastering and QC
         run: pip install -r requirements.txt
 
+      - name: Validate cached story and repair short narration before rendering
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Kore' }}
+          GEMINI_TTS_STYLE: ${{ vars.GEMINI_TTS_STYLE || '' }}
+          RECOVERY_STORY_FILE: out/replay_inputs.json
+          SOURCE_RUN_ID: ${{ inputs.reuse_assets_run_id }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          replay = json.loads(Path("out/replay_inputs.json").read_text(encoding="utf-8"))
+          payload = replay.get("payload", replay) if isinstance(replay, dict) else replay
+          if isinstance(payload, str):
+              payload = json.loads(payload)
+          scenes = (payload.get("long_video") or {}).get("scenes") if isinstance(payload, dict) else None
+          if not isinstance(scenes, list) or len(scenes) != 6:
+              raise SystemExit("Recovery story must contain exactly six Long scenes.")
+          words = sum(len(re.findall(r"\\S+", str(scene.get("text") or scene.get("narration_chunk") or ""))) for scene in scenes if isinstance(scene, dict))
+          if not 960 <= words <= 1600:
+              raise SystemExit(
+                  f"Recovery story has {words} Long words; expected 960-1600. "
+                  "This cached episode cannot be repaired by reusing or re-speaking a short script. "
+                  "Generate a new approved episode through the Make scriptwriter."
+              )
+
+          audio_paths = [Path(f"public/audio/chunk_{i}.mp3") for i in range(1, 7)]
+          missing = [str(path) for path in audio_paths if not path.is_file() or path.stat().st_size == 0]
+          total_seconds = 0.0
+          if not missing:
+              for path in audio_paths:
+                  result = subprocess.run(
+                      ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                       "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+                      check=True, capture_output=True, text=True,
+                  )
+                  total_seconds += float(result.stdout.strip())
+
+          if missing or total_seconds < 360:
+              print(
+                  f"Cached narration is incomplete/short ({total_seconds:.1f}s; missing={missing}). "
+                  "Regenerating the six Hindi narration chunks and rebasing visual timings.",
+                  flush=True,
+              )
+              if not __import__("os").environ.get("GEMINI_API_KEY", "").strip():
+                  raise SystemExit("GEMINI_API_KEY is required to repair cached narration.")
+              subprocess.run([sys.executable, "scripts/recover_long_narration.py"], check=True)
+          elif total_seconds > 597.9:
+              raise SystemExit(
+                  f"Cached narration is {total_seconds:.1f}s; exceeds the 10-minute audio ceiling. "
+                  "Do not render an out-of-contract Long video."
+              )
+          else:
+              print(f"Cached narration passed duration preflight: {total_seconds:.1f}s.", flush=True)
+          PY
+
       - name: Render Long Video (reuse assets; bounded transient retry)
         run: |
           python scripts/retry_remotion.py --output out/final_video.mp4 --max-attempts 2 -- \
