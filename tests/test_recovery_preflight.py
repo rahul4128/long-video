@@ -11,7 +11,7 @@ from recover_long_narration import validate_recovery_inputs
 def valid_inputs():
     payload = {
         "long_video": {
-            "scenes": [{"text": ("कथा और धर्म का यह महत्वपूर्ण संदेश जीवन में कर्तव्य और धैर्य सिखाता है। " * 10)} for _ in range(6)]
+            "scenes": [{"text": ("कथा और धर्म का यह महत्वपूर्ण संदेश जीवन में कर्तव्य और धैर्य सिखाता है। " * 15)} for _ in range(6)]
         }
     }
     props = {"scenes": [{"durationInSeconds": 60} for _ in range(6)]}
@@ -55,8 +55,18 @@ class RecoveryPreflightTests(unittest.TestCase):
         self.assertEqual(len(visuals), 6)
         self.assertEqual(len(narrations), 6)
         self.assertEqual(durations, [60.0] * 6)
-        self.assertGreaterEqual(words, 700)
-        self.assertLessEqual(words, 1200)
+        self.assertGreaterEqual(words, 960)
+        self.assertLessEqual(words, 1600)
+
+
+    def test_rejects_808_word_story_before_any_paid_tts_call(self):
+        payload, props = valid_inputs()
+        # Keep the same six-scene structure but reduce the narration below the
+        # absolute six-minute floor. The recovery gate must stop before TTS.
+        for scene in payload["long_video"]["scenes"]:
+            scene["text"] = " ".join(scene["text"].split()[:13])
+        with self.assertRaisesRegex(SystemExit, "expected 960-1600 across 6 scenes"):
+            validate_recovery_inputs(payload, props)
 
     def test_rejects_empty_narration_in_last_scene_before_any_tts_loop(self):
         payload, props = valid_inputs()
