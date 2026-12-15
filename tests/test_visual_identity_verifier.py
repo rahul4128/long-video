@@ -1,0 +1,57 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.visual_identity_verifier import verify_named_identity
+
+
+class VisualIdentityVerifierTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.image = Path(self.tmp.name) / "scene.jpg"
+        self.image.write_bytes(b"test image bytes")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_krishna_image_with_clear_contrastive_score_passes(self):
+        verdict = verify_named_identity(
+            self.image, "Lord Krishna advises Arjuna",
+            scorer=lambda path, prompts: [29.0, 18.0, 15.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["reason"], "contrastive_identity_match")
+
+    def test_buddha_image_misidentified_as_krishna_is_blocked(self):
+        verdict = verify_named_identity(
+            self.image, "Lord Krishna advises Arjuna",
+            scorer=lambda path, prompts: [17.0, 31.0, 16.0],
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["reason"], "identity_score_below_threshold")
+
+    def test_ambiguous_identity_is_blocked(self):
+        verdict = verify_named_identity(
+            self.image, "Lord Krishna advises Arjuna",
+            scorer=lambda path, prompts: [27.0, 25.0, 14.0],
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["reason"], "identity_ambiguous_or_mismatch")
+
+    def test_verifier_unavailable_fails_closed(self):
+        def unavailable(path, prompts):
+            raise RuntimeError("model unavailable")
+        verdict = verify_named_identity(
+            self.image, "Lord Krishna advises Arjuna", scorer=unavailable,
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["reason"], "identity_verifier_unavailable")
+
+    def test_non_named_scene_does_not_require_identity_model(self):
+        verdict = verify_named_identity(self.image, "A peaceful sunrise over a river")
+        self.assertTrue(verdict["verified"])
+        self.assertFalse(verdict["required"])
+
+
+if __name__ == "__main__":
+    unittest.main()
