@@ -10,17 +10,17 @@ from qc import long_runtime_contract, visual_integrity
 
 
 class LongRuntimeContractTests(unittest.TestCase):
-    def test_accepts_actual_render_inside_voice_range_even_if_below_target_tolerance(self):
+    def test_accepts_actual_render_above_six_minute_floor_and_inside_voice_range(self):
         with tempfile.TemporaryDirectory() as tmp:
             replay = os.path.join(tmp, "replay_inputs.json")
             with open(replay, "w", encoding="utf-8") as f:
                 json.dump({"payload": {"_meta": {"narration_pacing": {"words_per_minute": 130}}}}, f)
             contract = long_runtime_contract(900, replay)
         self.assertTrue(contract["ok"])
-        self.assertEqual(contract["runtimeBasis"], "actual_narration_words_and_voice_range")
-        self.assertAlmostEqual(contract["minSeconds"], 337.5)
+        self.assertEqual(contract["runtimeBasis"], "actual_narration_words_voice_range_and_absolute_runtime_floor")
+        self.assertEqual(contract["minSeconds"], 360)
         self.assertAlmostEqual(contract["maxSeconds"], 900 / 110 * 60)
-        self.assertTrue(contract["minSeconds"] <= 345.3 <= contract["maxSeconds"])
+        self.assertTrue(contract["minSeconds"] <= 365 <= contract["maxSeconds"])
 
     def test_rejects_runtime_faster_than_max_voice_rate(self):
         with tempfile.TemporaryDirectory() as tmp:
