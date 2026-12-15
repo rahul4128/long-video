@@ -58,7 +58,7 @@ def thresholds(format_name="long"):
         ),
         "maxShotSeconds": _env_float(
             "VISUAL_QC_MAX_SHOT_SECONDS",
-            8.5 if not is_shorts else 6.0,
+            8.5 if not is_shorts else 4.5,
             4.0,
             15.0,
         ),
