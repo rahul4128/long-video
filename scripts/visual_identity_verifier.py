@@ -37,6 +37,11 @@ IDENTITY_PROMPTS = {
         "A devotional painting or statue depicting Lord Krishna, the Hindu deity.",
         "A generic human meditator.",
     ],
+    "arjuna": [
+        "A depiction of Arjuna, the adult Pandava warrior prince from the Mahabharata, holding a bow on a battlefield.",
+        "A devotional painting or statue depicting Lord Krishna, the Hindu deity, with a flute and peacock feather.",
+        "A statue or painting of Gautama Buddha, the Buddhist spiritual teacher.",
+    ],
 }
 # CLIP cosine similarities are not probabilities. Require both a minimum
 # positive score and a clear margin over the strongest competing depiction.
