@@ -86,12 +86,13 @@ class LongAndShortContentQCTests(unittest.TestCase):
         payload["_meta"]["narration_pacing"]["words_per_minute"] = 130
         with patch.dict(os.environ, {"LOCK_REQUESTED_DURATION": "false"}):
             report = validate_payload(payload)
-        self.assertTrue(report["ok"], report["issues"])
+        self.assertFalse(report["ok"])
         self.assertEqual(report["longNarrationWords"], 808)
         self.assertEqual(report["wordsPerMinute"], 110)
         self.assertEqual(report["requestedLongMinutes"], 7.35)
         self.assertEqual(report["durationMode"], "adapted_target_duration")
-        self.assertEqual(report["dynamicWordRange"], [687, 930])
+        self.assertEqual(report["absoluteMinimumLongWords"], 960)
+        self.assertTrue(any("long_narration_below_absolute_runtime_word_floor:808:minimum_960" in issue for issue in report["issues"]), report["issues"])
 
     def test_rejects_script_that_cannot_fit_declared_runtime_at_natural_voice_pace(self):
         payload = _payload([108] * 6)
@@ -101,15 +102,15 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertEqual(report["longNarrationWords"], 648)
         self.assertTrue(any("long_narration_cannot_fit_configured_runtime_and_voice_range" in issue for issue in report["issues"]))
 
-    def test_accepts_under_700_words_when_episode_runtime_and_pace_fit(self):
+    def test_rejects_short_script_even_when_declared_wpm_would_fit(self):
         payload = _payload([120] * 6)
         payload["_meta"]["target_duration_minutes"] = 6
         payload["_meta"]["narration_pacing"]["words_per_minute"] = 120
         report = validate_payload(payload)
-        self.assertTrue(report["ok"], report["issues"])
+        self.assertFalse(report["ok"])
         self.assertEqual(report["longNarrationWords"], 720)
-        self.assertEqual(report["wordsPerMinute"], 120)
-        self.assertEqual(report["durationMode"], "declared")
+        self.assertEqual(report["absoluteMinimumLongWords"], 960)
+        self.assertTrue(any("long_narration_below_absolute_runtime_word_floor:720:minimum_960" in issue for issue in report["issues"]), report["issues"])
 
     def test_adapts_voice_pace_to_actual_narration(self):
         payload = _payload([200] * 6)
