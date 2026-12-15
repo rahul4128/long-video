@@ -97,7 +97,7 @@ def normalize_episode_social_metadata(payload):
     ):
         caption = str(seo.get(key) or "").strip()
         if len(caption) > 80:
-            existing = re.findall(r"(?<!\\w)#[\\w]+", caption, flags=re.UNICODE)
+            existing = re.findall(r"#[A-Za-z0-9_]+", caption, flags=re.UNICODE)
             additions = [tag for tag in tags if tag.lower() not in {x.lower() for x in existing}]
             needed = max(0, 3 - len(existing))
             if needed:
