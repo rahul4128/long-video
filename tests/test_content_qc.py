@@ -166,8 +166,8 @@ class LongAndShortContentQCTests(unittest.TestCase):
         seo = payload["seo_metadata"]
         self.assertIn("instagram_short_hashtags", changes)
         self.assertIn("instagram_long_hashtags", changes)
-        self.assertGreaterEqual(len(__import__("re").findall(r"(?<!\\w)#[\\w]+", seo["instagram_caption"])), 3)
-        self.assertGreaterEqual(len(__import__("re").findall(r"(?<!\\w)#[\\w]+", seo["instagram_long_caption"])), 3)
+        self.assertGreaterEqual(len(__import__("re").findall(r"#[A-Za-z0-9_]+", seo["instagram_caption"])), 3)
+        self.assertGreaterEqual(len(__import__("re").findall(r"#[A-Za-z0-9_]+", seo["instagram_long_caption"])), 3)
         self.assertGreaterEqual(len(seo["secondaryKeywords"]), 5)
         report = validate_payload(payload)
         self.assertFalse(any("instagram_" in issue for issue in report["issues"]), report["issues"])
