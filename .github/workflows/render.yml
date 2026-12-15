@@ -348,8 +348,15 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.reuse_assets_run_id }}
         run: |
           set -euo pipefail
+          # Extract into a clean temporary directory: the checkout may already
+          # contain files such as public/audio/bgm.mp3, which otherwise collide.
+          DOWNLOAD_DIR="$(mktemp -d)"
+          trap 'rm -rf "$DOWNLOAD_DIR"' EXIT
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name "generated-assets-$SOURCE_RUN_ID" --dir .
+            --name "generated-assets-$SOURCE_RUN_ID" --dir "$DOWNLOAD_DIR"
+          # Overlay the archived generated inputs onto the checkout, replacing
+          # same-named tracked defaults with the exact source-run assets.
+          cp -a "$DOWNLOAD_DIR"/. .
 
       - name: Verify required render inputs exist
         run: |
