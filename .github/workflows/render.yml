@@ -357,12 +357,19 @@ jobs:
           # Overlay the archived generated inputs onto the checkout, replacing
           # same-named tracked defaults with the exact source-run assets.
           cp -a "$DOWNLOAD_DIR"/. .
+          # Restore the exact approved episode metadata for final QC.
+          STORY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$DOWNLOAD_DIR" "$STORY_DIR"' EXIT
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "approved-story-$SOURCE_RUN_ID" --dir "$STORY_DIR"
+          install -D "$STORY_DIR/replay_inputs.json" out/replay_inputs.json
 
       - name: Verify required render inputs exist
         run: |
           set -euo pipefail
           test -s public/props.json
           test -s public/props_shorts.json
+          test -s out/replay_inputs.json
           test -s public/thumbnail_props.json
           test -s public/thumbnail_props_shorts.json
           test -d public/images
@@ -636,6 +643,7 @@ jobs:
             public/props.json
             public/props_shorts.json
             out/metadata.json
+            out/replay_inputs.json
             out/visual_qc_report.json
             out/visual_story_alignment_report.json
             out/visual_search_report.json
