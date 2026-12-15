@@ -7,16 +7,6 @@ on:
         description: "Successful run ID containing generated-assets-<run_id>"
         required: true
         type: string
-      render_long:
-        description: "Render long video"
-        required: true
-        type: boolean
-        default: true
-      render_shorts:
-        description: "Render Shorts video"
-        required: true
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -87,7 +77,6 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Render Long Video (reuse assets; bounded transient retry)
-        if: ${{ inputs.render_long }}
         run: |
           python scripts/retry_remotion.py --output out/final_video.mp4 --max-attempts 2 -- \
             npx remotion render DevotionalComposition out/final_video.mp4 \
@@ -101,7 +90,6 @@ jobs:
           mv -f out/final_video.mastered.mp4 out/final_video.mp4
 
       - name: Render Shorts Video (reuse assets; bounded transient retry)
-        if: ${{ inputs.render_shorts }}
         run: |
           python scripts/retry_remotion.py --output out/final_video_shorts.mp4 --max-attempts 2 -- \
             npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 \
@@ -111,27 +99,19 @@ jobs:
           mv -f out/final_video_shorts.mastered.mp4 out/final_video_shorts.mp4
 
       - name: Render Long Thumbnail (reuse generated background)
-        if: ${{ inputs.render_long }}
         run: |
           python scripts/retry_remotion.py --output out/thumbnail.jpg --max-attempts 2 -- \
             npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
 
       - name: Render Shorts Thumbnail (reuse generated background)
-        if: ${{ inputs.render_shorts }}
         run: |
           python scripts/retry_remotion.py --output out/thumbnail_shorts_final.jpg --max-attempts 2 -- \
             npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
 
-      - name: Validate mastered audio tracks
-        run: |
-          if [ "${{ inputs.render_long }}" = "true" ] && [ "${{ inputs.render_shorts }}" = "true" ]; then
-            python scripts/validate_final_audio.py
-          elif [ "${{ inputs.render_long }}" = "true" ]; then
-            python scripts/validate_final_audio.py --help
-          fi
+      - name: Validate both mastered audio tracks
+        run: python scripts/validate_final_audio.py
 
-      - name: Run final media QC when both videos are rendered
-        if: ${{ inputs.render_long && inputs.render_shorts }}
+      - name: Run final media QC
         run: python qc.py
 
       - name: Upload render-recovery outputs for creator review
