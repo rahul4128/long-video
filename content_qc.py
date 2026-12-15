@@ -58,6 +58,67 @@ def _merged_seo(payload):
     return seo
 
 
+def normalize_episode_social_metadata(payload):
+    """Deterministically complete social metadata before the paid-media gate.
+
+    LLM output is not reliable about appending hashtags. Use the episode's
+    stable experiment/series slug to create relevant English hashtags, while
+    leaving short/missing captions for the validator to reject.
+    """
+    payload = _as_dict(payload)
+    seo = _merged_seo(payload)
+    meta = _as_dict(payload.get("_meta"))
+    slug = str(meta.get("experiment_id") or meta.get("topic_key") or meta.get("series_id") or "")
+    tokens = [
+        token for token in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", slug)
+        if not token.isdigit() and token.lower() not in {
+            "episode", "series", "video", "short", "long", "daily", "weekly"
+        }
+    ]
+    # Prefer episode-specific tokens; keep hashtags readable and deterministic.
+    tags = []
+    for token in tokens:
+        tag = "#" + token[0].upper() + token[1:]
+        if tag.lower() not in {x.lower() for x in tags}:
+            tags.append(tag)
+        if len(tags) == 3:
+            break
+    fallback = ["#DevotionalStory", "#IndianMythology", "#DharmaStory"]
+    for tag in fallback:
+        if len(tags) >= 3:
+            break
+        if tag.lower() not in {x.lower() for x in tags}:
+            tags.append(tag)
+
+    changed = []
+    for key, label in (
+        ("instagram_caption", "short"),
+        ("instagram_long_caption", "long"),
+    ):
+        caption = str(seo.get(key) or "").strip()
+        if len(caption) > 80:
+            existing = re.findall(r"(?<!\\w)#[\\w]+", caption, flags=re.UNICODE)
+            additions = [tag for tag in tags if tag.lower() not in {x.lower() for x in existing}]
+            needed = max(0, 3 - len(existing))
+            if needed:
+                caption = caption.rstrip() + " " + " ".join(additions[:needed])
+                seo[key] = caption
+                changed.append("instagram_" + label + "_hashtags")
+    secondary = list(seo.get("secondaryKeywords") or [])
+    if 0 < len(secondary) < 5:
+        candidates = [" ".join(tokens[i:i+2]).title() for i in range(0, len(tokens)-1)]
+        for candidate in candidates:
+            if len(secondary) >= 5:
+                break
+            if candidate and candidate.lower() not in {str(x).lower() for x in secondary}:
+                secondary.append(candidate)
+        if len(secondary) > len(seo.get("secondaryKeywords") or []):
+            seo["secondaryKeywords"] = secondary
+            changed.append("secondary_keywords")
+    payload["seo_metadata"] = seo
+    return changed
+
+
 def validate_payload(payload):
     payload = _as_dict(payload)
     seo = _merged_seo(payload)
@@ -353,14 +414,15 @@ def validate_payload(payload):
 def main():
     raw = os.environ.get("DISPATCH_PAYLOAD", "").strip()
     payload = json.loads(raw) if raw else {}
+    social_changes = normalize_episode_social_metadata(payload)
     report = validate_payload(payload)
+    if social_changes:
+        report["warnings"].append("social_metadata_normalized:" + ",".join(social_changes))
     os.makedirs("out", exist_ok=True)
-    # Persist deterministic duration metadata normalization for downstream TTS/render steps.
+    # Persist normalized episode metadata so every downstream stage consumes
+    # the exact payload that passed this preflight gate.
     replay_path = Path("out/replay_inputs.json")
-    if replay_path.is_file() and report.get("durationMode") in (
-        "adapted_to_actual_narration", "adapted_voice_pace",
-        "adapted_target_duration", "inferred_from_narration",
-    ):
+    if replay_path.is_file():
         replay_doc = json.loads(replay_path.read_text(encoding="utf-8"))
         replay_doc["payload"] = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         replay_doc["payload_sha256"] = hashlib.sha256(replay_doc["payload"].encode("utf-8")).hexdigest()
