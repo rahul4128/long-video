@@ -40,8 +40,8 @@ IDENTITY_PROMPTS = {
 }
 # CLIP cosine similarities are not probabilities. Require both a minimum
 # positive score and a clear margin over the strongest competing depiction.
-MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "0.22"))
-MIN_MARGIN = float(os.getenv("VISUAL_IDENTITY_MIN_MARGIN", "0.035"))
+MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "22.0"))
+MIN_MARGIN = float(os.getenv("VISUAL_IDENTITY_MIN_MARGIN", "3.5"))
 
 
 def _score_image(path, prompts):
