@@ -44,7 +44,8 @@ class LongAndShortMediaQCTests(unittest.TestCase):
         self.assertTrue(contract["ok"])
         self.assertEqual(contract["minWords"], 773)
         self.assertEqual(contract["maxWords"], 1047)
-        self.assertEqual(contract["minSeconds"], 360)\n        self.assertEqual(contract["runtimeBasis"], "actual_narration_words_voice_range_and_absolute_runtime_floor")
+        self.assertEqual(contract["minSeconds"], 360)
+        self.assertEqual(contract["runtimeBasis"], "actual_narration_words_voice_range_and_absolute_runtime_floor")
         self.assertAlmostEqual(contract["maxSeconds"], 910 / 110 * 60)
 
     def test_inferred_long_target_cannot_pass_below_six_minutes(self):
