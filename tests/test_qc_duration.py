@@ -47,6 +47,19 @@ class LongAndShortMediaQCTests(unittest.TestCase):
         self.assertAlmostEqual(contract["minSeconds"], 910 / 160 * 60)
         self.assertAlmostEqual(contract["maxSeconds"], 910 / 110 * 60)
 
+    def test_inferred_long_target_cannot_pass_below_six_minutes(self):
+        # Regression for the 808-word episode whose missing declared target
+        # caused a 5:18 render to pass final media QC.
+        replay = {"payload": {"_meta": {"narration_pacing": {"words_per_minute": 130}}}}
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as handle:
+            json.dump(replay, handle)
+            handle.flush()
+            contract = qc.long_runtime_contract(808, handle.name)
+        self.assertTrue(contract["ok"])
+        self.assertEqual(contract["source"], "inferred_from_narration")
+        self.assertEqual(contract["minSeconds"], 360)
+        self.assertGreater(contract["minSeconds"], 318.7)
+
     def test_shorts_contract_remains_standalone_and_bounded(self):
         self.assertEqual(
             qc.DURATION_RULES[qc.SHORTS_PATH],
