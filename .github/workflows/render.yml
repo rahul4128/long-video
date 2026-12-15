@@ -421,7 +421,7 @@ jobs:
           scenes = (payload.get("long_video") or {}).get("scenes") if isinstance(payload, dict) else None
           if not isinstance(scenes, list) or len(scenes) != 6:
               raise SystemExit("Recovery story must contain exactly six Long scenes.")
-          words = sum(len(re.findall(r"\\S+", str(scene.get("text") or scene.get("narration_chunk") or ""))) for scene in scenes if isinstance(scene, dict))
+          words = sum(len(re.findall(r"\S+", str(scene.get("text") or scene.get("narration_chunk") or ""))) for scene in scenes if isinstance(scene, dict))
           if not 960 <= words <= 1600:
               raise SystemExit(
                   f"Recovery story has {words} Long words; expected 960-1600. "
