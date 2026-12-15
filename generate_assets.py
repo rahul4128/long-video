@@ -3858,6 +3858,138 @@ def _visual_qc_normalize_timeline(scene: dict):
     scene["shots"] = timed
 
 
+def verify_and_retry_named_ai_images(scenes, format_name, orientation):
+    """Verify named identities and regenerate each rejected AI still once.
+
+    This is deliberately shot-scoped: it does not rerun narration, TTS, stock
+    search, thumbnails, or the whole pipeline. A replacement is adopted only
+    when the same local-image verifier accepts its actual bytes.
+    """
+    from scripts.visual_identity_verifier import verify_named_identity
+
+    report = {"format": format_name, "checked": 0, "retried": 0,
+              "replaced": 0, "blocked": []}
+    entities_supported = {"krishna", "rama", "shiva", "hanuman", "buddha", "arjuna"}
+    identity_names = {
+        "krishna": "Lord Krishna, blue-skinned Hindu deity with peacock feather and flute",
+        "rama": "Lord Rama, Hindu deity with bow and arrow",
+        "shiva": "Lord Shiva, Hindu deity with matted hair and trident",
+        "hanuman": "Lord Hanuman, Hindu monkey deity",
+        "buddha": "Gautama Buddha, Buddhist spiritual teacher",
+        "arjuna": "Arjuna, the adult Pandava warrior prince with bow",
+    }
+    exclusions = {
+        "krishna": "NOT Gautama Buddha, NOT a generic monk, NOT an unrelated deity",
+        "rama": "NOT Krishna, NOT Buddha, NOT a generic warrior",
+        "shiva": "NOT Buddha, NOT a generic meditator, NOT another deity",
+        "hanuman": "NOT Ganesha, NOT Buddha, NOT a human warrior",
+        "buddha": "NOT Krishna, NOT a Hindu deity, NOT a generic meditator",
+        "arjuna": "NOT Krishna, NOT Buddha, NOT a monk; Arjuna is a human warrior",
+    }
+
+    for scene_no, scene in enumerate(scenes, 1):
+        beats = {
+            int(beat.get("beatIndex") or i + 1): beat
+            for i, beat in enumerate(scene.get("visualBeats") or [])
+            if isinstance(beat, dict)
+        }
+        for shot_no, shot in enumerate(scene.get("shots") or [], 1):
+            if not isinstance(shot, dict) or shot.get("type") != "image":
+                continue
+            if str(shot.get("source") or "") != "ai_image":
+                continue
+            beat_index = int(shot.get("beatIndex") or shot_no)
+            beat = beats.get(beat_index, {})
+            texts = (
+                str(beat.get("narrationText") or ""),
+                str(beat.get("subject") or ""),
+                str(beat.get("action") or ""),
+                str(shot.get("subject") or ""),
+                str(shot.get("visualPrompt") or shot.get("prompt") or ""),
+            )
+            requirements = extract_visual_requirements(*texts)
+            entities = requirements.get("entities") or []
+            if not entities:
+                continue
+            report["checked"] += 1
+            original_path = os.path.join("public/images", str(shot.get("file") or ""))
+            original = verify_named_identity(original_path, *texts)
+            if original.get("verified"):
+                shot["identityVerification"] = original
+                continue
+
+            unsupported = sorted(set(entities) - entities_supported)
+            if unsupported:
+                report["blocked"].append({
+                    "scene": scene_no, "shot": shot_no, "beat": beat_index,
+                    "reason": "unsupported_named_identity", "entities": unsupported,
+                    "initialVerdict": original,
+                })
+                continue
+
+            report["retried"] += 1
+            identity_lock = "; ".join(identity_names[name] for name in entities)
+            identity_exclusions = "; ".join(exclusions[name] for name in entities)
+            narration = " ".join(text for text in texts if text).strip()
+            retry_prompt = (
+                f"RETRY {format_name} scene {scene_no} beat {beat_index}. "
+                f"Exact required visible identities: {identity_lock}. "
+                f"Scene action must match this narration: {narration}. "
+                f"Identity constraints: {identity_exclusions}. "
+                "Show the correct named subject clearly and prominently. "
+                "Do not substitute any other religious figure, statue, monk, "
+                "meditator, or generic person. Culturally accurate Indian "
+                "devotional cinematic artwork, one coherent scene, no collage, "
+                "no text, faithful face and iconography. "
+                f"Unique regeneration attempt {report['retried']}."
+            )
+            ext = "jpg"
+            filename = (
+                f"identity_retry_{format_name}_s{scene_no}_b{beat_index}_"
+                f"attempt{report['retried']}.{ext}"
+            )
+            dest = os.path.join("public/images", filename)
+            width, height = (1080, 1920) if orientation == "portrait" else (1920, 1080)
+            aspect = "9:16" if orientation == "portrait" else "16:9"
+            generated = generate_ai_image(
+                retry_prompt, dest, aspect_ratio=aspect,
+                pollinations_width=width, pollinations_height=height,
+                allow_canva=False,
+            )
+            if not generated or not _valid_generated_image(dest):
+                report["blocked"].append({
+                    "scene": scene_no, "shot": shot_no, "beat": beat_index,
+                    "reason": "identity_retry_generation_failed",
+                    "initialVerdict": original,
+                })
+                continue
+            replacement_verdict = verify_named_identity(dest, *texts)
+            if not replacement_verdict.get("verified"):
+                report["blocked"].append({
+                    "scene": scene_no, "shot": shot_no, "beat": beat_index,
+                    "reason": "identity_retry_verification_failed",
+                    "initialVerdict": original,
+                    "retryVerdict": replacement_verdict,
+                })
+                try:
+                    os.remove(dest)
+                except OSError:
+                    pass
+                continue
+
+            shot["file"] = filename
+            shot["source"] = "ai_image"
+            shot["identityVerification"] = {
+                "initialVerdict": original,
+                "retryVerdict": replacement_verdict,
+                "retryAccepted": True,
+            }
+            shot["qcAction"] = "regenerated_named_identity_mismatch"
+            report["replaced"] += 1
+
+    return report
+
+
 def run_visual_qc_and_repair(
     source_scenes: list,
     enriched_scenes: list,
@@ -4448,6 +4580,39 @@ async def process():
         format_name="shorts",
         orientation="portrait",
     )
+
+    # Final named-identity screening with one targeted regeneration attempt.
+    # Only rejected AI-image shots are regenerated; narration and other assets
+    # are left untouched. A second mismatch blocks the render.
+    long_identity_retry = verify_and_retry_named_ai_images(
+        enriched_long, format_name="long", orientation="landscape"
+    )
+    shorts_identity_retry = verify_and_retry_named_ai_images(
+        enriched_shorts, format_name="shorts", orientation="portrait"
+    )
+    identity_retry_report = {
+        "status": "blocked" if (
+            long_identity_retry["blocked"] or shorts_identity_retry["blocked"]
+        ) else "passed",
+        "maxRetriesPerShot": 1,
+        "long": long_identity_retry,
+        "shorts": shorts_identity_retry,
+    }
+    with open("out/visual_identity_retry_report.json", "w", encoding="utf-8") as f:
+        json.dump(identity_retry_report, f, ensure_ascii=False, indent=2)
+    identity_blockers = (
+        len(long_identity_retry["blocked"]) + len(shorts_identity_retry["blocked"])
+    )
+    if identity_blockers:
+        for name, scenes in (("long", enriched_long), ("shorts", enriched_shorts)):
+            with open(f"out/partial_props_{name}.json", "w", encoding="utf-8") as fp:
+                json.dump({"scenes": scenes, "reviewOnly": True},
+                          fp, ensure_ascii=False, indent=2)
+        raise RuntimeError(
+            f"Named-identity visual verification failed after one targeted retry "
+            f"for {identity_blockers} shot(s). See "
+            "out/visual_identity_retry_report.json; rendering is blocked."
+        )
     visual_qc_report = {
         "phase": 8,
         "ok": bool(long_visual_qc.get("ok") and shorts_visual_qc.get("ok")),
