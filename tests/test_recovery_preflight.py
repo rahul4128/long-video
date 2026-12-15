@@ -64,7 +64,7 @@ class RecoveryPreflightTests(unittest.TestCase):
         # Keep the same six-scene structure but reduce the narration below the
         # absolute six-minute floor. The recovery gate must stop before TTS.
         for scene in payload["long_video"]["scenes"]:
-            scene["text"] = " ".join(scene["text"].split()[:13])
+            scene["text"] = " ".join(scene["text"].split()[:135])
         with self.assertRaisesRegex(SystemExit, "expected 960-1600 across 6 scenes"):
             validate_recovery_inputs(payload, props)
 
