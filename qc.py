@@ -110,9 +110,13 @@ def long_runtime_contract(words=None, replay_path="out/replay_inputs.json"):
     # to target minutes incorrectly rejects valid faster narration (e.g.
     # 900 words at 156 WPM is valid under a 110–160 WPM voice policy).
     if words:
-        min_seconds = float(words) / max_wpm * 60
-        max_seconds = float(words) / min_wpm * 60
-        runtime_basis = "actual_narration_words_and_voice_range"
+        # A Long episode must never pass below the product's 6-minute floor,
+        # even when target_duration_minutes is missing and inferred from words.
+        # Keep the narration-rate ceiling as an additional lower bound and
+        # cap the upper end at the documented 10-minute maximum.
+        min_seconds = max(min_minutes * 60, float(words) / max_wpm * 60)
+        max_seconds = min(max_minutes * 60, float(words) / min_wpm * 60)
+        runtime_basis = "actual_narration_words_voice_range_and_absolute_runtime_floor"
     else:
         min_seconds = target * 60 * (1 - tolerance)
         max_seconds = target * 60 * (1 + tolerance)
