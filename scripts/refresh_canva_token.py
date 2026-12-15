@@ -31,6 +31,15 @@ def get_github_public_key(repo, headers):
         timeout=60,
     )
     if not response.ok:
+        if response.status_code in (401, 403):
+            raise RuntimeError(
+                f"GitHub public-key lookup failed ({response.status_code}). "
+                "REPO_SECRETS_TOKEN is invalid/expired or lacks access to this repository's "
+                "Actions secrets. Replace it with a fine-grained GitHub token scoped to "
+                "rahul4128/long-video with repository Secrets: read and write permission. "
+                "This check runs BEFORE Canva's single-use refresh token is consumed, so "
+                "the stored CANVA_REFRESH_TOKEN remains safe to retry after the GitHub token is fixed."
+            )
         raise RuntimeError(
             f"GitHub public-key lookup failed ({response.status_code}): "
             f"{response.text[:1000]}"
