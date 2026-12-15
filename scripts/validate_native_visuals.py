@@ -66,6 +66,50 @@ def verify_shot(kind, scene_num, shot):
                 )
 
 
+from visual_identity_verifier import verify_named_identity
+from visual_matcher import extract_visual_requirements
+
+
+def verify_named_ai_images(scenes, kind):
+    """Verify actual local image bytes for each named-entity AI image."""
+    issues = []
+    for scene_no, scene in enumerate(scenes, 1):
+        beats = {
+            int(beat.get("beatIndex") or i + 1): beat
+            for i, beat in enumerate(scene.get("visualBeats") or [])
+            if isinstance(beat, dict)
+        }
+        for shot_no, shot in enumerate(scene.get("shots") or [], 1):
+            if not isinstance(shot, dict) or shot.get("type") != "image":
+                continue
+            if str(shot.get("source") or "") != "ai_image":
+                continue
+            beat = beats.get(int(shot.get("beatIndex") or shot_no), {})
+            texts = (
+                str(beat.get("narrationText") or ""),
+                str(beat.get("subject") or ""),
+                str(beat.get("action") or ""),
+                str(shot.get("subject") or ""),
+                str(shot.get("visualPrompt") or shot.get("prompt") or ""),
+            )
+            if not extract_visual_requirements(*texts).get("entities"):
+                continue
+            path = (MEDIA_ROOT / str(shot.get("file") or "")).resolve()
+            verdict = (
+                {"verified": False, "reason": "unsafe_image_path"}
+                if not path.is_relative_to(MEDIA_ROOT.resolve())
+                else verify_named_identity(path, *texts)
+            )
+            if not verdict.get("verified"):
+                issues.append({
+                    "format": kind, "scene": scene_no, "shot": shot_no,
+                    "beat": shot.get("beatIndex"),
+                    "reason": "ai_named_identity_verification_failed",
+                    "verification": verdict,
+                })
+    return issues
+
+
 from visual_evidence import (
     detect_instructional_category,
     validate_demonstration_evidence,
@@ -129,8 +173,10 @@ def main():
     relevance = []
     for (kind, _), document in zip(FILES, props):
         relevance.extend(visual_relevance_issues(document["scenes"], kind))
+    for (kind, _), document in zip(FILES, props):
+        relevance.extend(verify_named_ai_images(document["scenes"], kind))
     audit = {
-        "status": "review_required" if relevance else "supported_by_stock_metadata",
+        "status": "blocked" if relevance else "metadata_only_not_visual_proof",
         "limitations": (
             "Source metadata/CLIP scores cannot prove the actual visual is "
             "accurate. Review any generated deity depictions before publishing."
