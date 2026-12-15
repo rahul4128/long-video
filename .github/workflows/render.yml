@@ -230,7 +230,7 @@ jobs:
             test_p1_storytelling.py test_preflight_payload.py test_festival_date_gate.py test_festival_timing.py test_editing_performance_learning.py \
             test_render_style_feedback.py test_editing_style_engine.py \
             test_recover_long_narration.py test_recovery_preflight.py test_verified_edit_skills.py test_color_continuity.py \
-            test_master_final_audio.py test_validate_final_audio.py test_qc_duration.py test_content_qc.py test_retention_audit.py; do
+            test_master_final_audio.py test_validate_final_audio.py test_qc_duration.py test_content_qc.py test_retention_audit.py test_render_retry.py; do
             python -m unittest discover -s tests -p "$name" -v
           done
 
@@ -663,15 +663,16 @@ jobs:
         with:
           name: generated-assets-${{ github.run_id }}
 
-      - name: Render Long Video with Remotion
+      - name: Render Long Video with bounded transient retry (reuse generated assets)
         run: |
           START_TS=$(date +%s)
-          npx remotion render DevotionalComposition out/final_video.mp4 \
-            --props=public/props.json \
-            --concurrency=$(nproc) \
-            --codec=h264 \
-            --crf=21 \
-            --offthreadvideo-video-threads=2
+          python scripts/retry_remotion.py --output out/final_video.mp4 --max-attempts 2 -- \
+            npx remotion render DevotionalComposition out/final_video.mp4 \
+              --props=public/props.json \
+              --concurrency=$(nproc) \
+              --codec=h264 \
+              --crf=21 \
+              --offthreadvideo-video-threads=2
           END_TS=$(date +%s)
           ELAPSED=$((END_TS-START_TS))
           SIZE_BYTES=$(stat -c%s out/final_video.mp4)
@@ -733,9 +734,10 @@ jobs:
         with:
           name: generated-assets-${{ github.run_id }}
 
-      - name: Render Shorts Video with Remotion
+      - name: Render Shorts Video with bounded transient retry (reuse generated assets)
         run: |
-          npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 --props=public/props_shorts.json --concurrency=$(nproc)
+          python scripts/retry_remotion.py --output out/final_video_shorts.mp4 --max-attempts 2 -- \
+            npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 --props=public/props_shorts.json --concurrency=$(nproc)
 
       - name: Master and verify final Shorts audio mix
         run: |
@@ -799,9 +801,10 @@ jobs:
         with:
           name: generated-assets-${{ github.run_id }}
 
-      - name: Render Thumbnail (background image + bold Hindi hook-text overlay)
+      - name: Render Thumbnail (bounded transient retry; reuse generated background)
         run: |
-          npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
+          python scripts/retry_remotion.py --output out/thumbnail.jpg --max-attempts 2 -- \
+            npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
 
       - name: Upload Thumbnail Artifact
         uses: actions/upload-artifact@v7
@@ -854,9 +857,10 @@ jobs:
         with:
           name: generated-assets-${{ github.run_id }}
 
-      - name: Render Shorts Thumbnail (background image + bold Hindi hook-text overlay)
+      - name: Render Shorts Thumbnail (bounded transient retry; reuse generated background)
         run: |
-          npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
+          python scripts/retry_remotion.py --output out/thumbnail_shorts_final.jpg --max-attempts 2 -- \
+            npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
 
       - name: Upload Shorts Thumbnail Artifact
         uses: actions/upload-artifact@v7
