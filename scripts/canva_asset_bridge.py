@@ -196,16 +196,16 @@ def main():
             print(f"Canva: uploaded {path} via {account_name} -> asset {asset.get('id')}")
             if design_spec and asset.get("id"):
                 label, w, h = design_spec
-                design_tokens = [(name, value) for name, value in tokens if value != active_token]
-                design_tokens.insert(0, (account_name, active_token))
-                design, design_account, _ = run_with_account_fallback(
-                    create_design, design_tokens, f"{label} design",
-                    asset["id"], f"{label} | {title}", w, h,
+                # The uploaded asset belongs to the account that created it;
+                # keep design creation on that same account rather than switching
+                # to an account that may not have access to the asset.
+                design = create_design(
+                    asset["id"], f"{label} | {title}", w, h, token=active_token,
                 )
                 design["label"] = label
-                design["account"] = design_account
+                design["account"] = account_name
                 report["designs"].append(design)
-                print(f"Canva: created design '{label}' via {design_account} -> {design.get('edit_url')}")
+                print(f"Canva: created design '{label}' via {account_name} -> {design.get('edit_url')}")
         except Exception as exc:
             msg = f"Canva step failed for {path}: {exc}"
             report["warnings"].append(msg)
