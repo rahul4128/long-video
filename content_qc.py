@@ -1,4 +1,4 @@
-"""Pre-render content quality gate for 6–10-minute Long + standalone Short devotional episodes.
+"""Pre-render content quality gate for policy-configured Long + standalone Short devotional episodes.
 
 This is intentionally heuristic: it catches structural problems before spending
 GitHub Actions time on media generation, but it does not claim to predict views.
@@ -341,8 +341,8 @@ def validate_payload(payload):
     meta["target_duration_minutes"] = requested_minutes
     min_long_words = math.floor(requested_minutes * words_per_minute * (1 - tolerance)) if requested_minutes > 0 else 0
     max_long_words = math.ceil(requested_minutes * words_per_minute * (1 + tolerance)) if requested_minutes > 0 else 0
-    # Gemini TTS does not reliably obey requested WPM. Guarantee the absolute
-    # six-minute floor even at the fastest supported natural narration rate
+    # Gemini TTS does not reliably obey requested WPM. Guarantee the configured
+    # minimum-runtime floor even at the fastest supported natural narration rate
     # before spending TTS/image credits.
     absolute_min_long_words = math.ceil(min_minutes * max_wpm)
     if words and len(words) < absolute_min_long_words:
