@@ -10,7 +10,8 @@ from unittest.mock import patch
 from nacl.exceptions import CryptoError
 
 from scripts.canva_token_handoff import (
-    seal_access_token, unseal_access_token, restore_from_environment,
+    seal_access_token, unseal_access_token, seal_access_tokens,
+    unseal_access_tokens, restore_from_environment,
 )
 
 
@@ -39,6 +40,43 @@ class CanvaTokenHandoffTests(TestCase):
             self.assertNotIn(access.encode(), ciphertext)
             self.assertEqual(unseal_access_token(target, secret=secret), access)
             self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
+
+
+    def test_multi_account_encrypted_handoff_roundtrip(self):
+        secret = "GitHub-PAT-for-tests-only-" + "y"*40
+        tokens = {
+            "CANVA_ACCESS_TOKEN": "primary-access-token",
+            "CANVA_ACCESS_TOKEN_2": "secondary-access-token",
+        }
+        with tempfile.TemporaryDirectory() as root:
+            target = str(Path(root) / "both.enc")
+            seal_access_tokens(tokens, target, secret=secret)
+            ciphertext = Path(target).read_bytes()
+            self.assertNotIn(tokens["CANVA_ACCESS_TOKEN"].encode(), ciphertext)
+            self.assertNotIn(tokens["CANVA_ACCESS_TOKEN_2"].encode(), ciphertext)
+            self.assertEqual(unseal_access_tokens(target, secret=secret), tokens)
+
+    def test_multi_account_handoff_restores_both_process_tokens(self):
+        secret = "a"*50
+        tokens = {
+            "CANVA_ACCESS_TOKEN": "primary-short-lived-token",
+            "CANVA_ACCESS_TOKEN_2": "secondary-short-lived-token",
+        }
+        with tempfile.TemporaryDirectory() as root:
+            target = str(Path(root) / "both.enc")
+            github_env = str(Path(root) / "github_env")
+            Path(github_env).touch()
+            seal_access_tokens(tokens, target, secret=secret)
+            with patch.dict(os.environ, {
+                "CANVA_TOKEN_TRANSFER_FILE": target,
+                "REPO_SECRETS_TOKEN": secret,
+                "GITHUB_ENV": github_env,
+            }):
+                restore_from_environment()
+            restored = Path(github_env).read_text()
+            self.assertIn("CANVA_ACCESS_TOKEN=" + tokens["CANVA_ACCESS_TOKEN"], restored)
+            self.assertIn("CANVA_ACCESS_TOKEN_2=" + tokens["CANVA_ACCESS_TOKEN_2"], restored)
+            self.assertNotIn("CANVA_REFRESH_TOKEN", restored)
 
     def test_wrong_secret_cannot_decrypt(self):
         with tempfile.TemporaryDirectory() as root:
