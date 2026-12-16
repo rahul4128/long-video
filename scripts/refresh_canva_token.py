@@ -6,7 +6,7 @@ import time
 
 import requests
 from nacl.public import PublicKey, SealedBox
-from canva_token_handoff import seal_access_token
+from canva_token_handoff import seal_access_tokens
 
 
 def req(name):
@@ -64,7 +64,11 @@ def get_github_public_key(repo, headers):
     return raw_key, key_id
 
 
-def save_refresh_token(repo, github_token, new_refresh):
+class RefreshTokenPersistenceError(RuntimeError):
+    """Canva rotated a token but GitHub could not safely store the replacement."""
+
+
+def save_refresh_token(repo, github_token, new_refresh, secret_name):
     headers = github_headers(github_token)
     last_error = None
 
@@ -77,7 +81,7 @@ def save_refresh_token(repo, github_token, new_refresh):
             encrypted_value = base64.b64encode(encrypted).decode()
 
             response = requests.put(
-                f"https://api.github.com/repos/{repo}/actions/secrets/CANVA_REFRESH_TOKEN",
+                f"https://api.github.com/repos/{repo}/actions/secrets/{secret_name}",
                 headers=headers,
                 json={
                     "encrypted_value": encrypted_value,
@@ -99,80 +103,106 @@ def save_refresh_token(repo, github_token, new_refresh):
         if attempt < 3:
             time.sleep(2 * attempt)
 
-    raise RuntimeError(last_error or "GitHub secret update failed.")
+    raise RefreshTokenPersistenceError(last_error or "GitHub secret update failed.")
 
 
-def main():
-    client_id = req("CANVA_CLIENT_ID")
-    client_secret = req("CANVA_CLIENT_SECRET")
-    refresh_token = req("CANVA_REFRESH_TOKEN")
-    github_token = req("REPO_SECRETS_TOKEN")
-    repo = req("GITHUB_REPOSITORY")
+def _refresh_account(number, github_token, repo):
+    suffix = "" if number == 1 else "_2"
+    client_id_name = f"CANVA_CLIENT_ID{suffix}"
+    client_secret_name = f"CANVA_CLIENT_SECRET{suffix}"
+    refresh_name = f"CANVA_REFRESH_TOKEN{suffix}"
+    client_id = os.environ.get(client_id_name, "").strip()
+    client_secret = os.environ.get(client_secret_name, "").strip()
+    refresh_token = os.environ.get(refresh_name, "").strip()
 
-    # Validate GitHub encryption BEFORE consuming Canva's single-use refresh token.
-    github_headers_value = github_headers(github_token)
-    get_github_public_key(repo, github_headers_value)
+    if not any((client_id, client_secret, refresh_token)):
+        print(f"Canva account {number}: not configured; skipping.")
+        return None
+    if not all((client_id, client_secret, refresh_token)):
+        print(f"Canva account {number}: incomplete credentials; skipping.")
+        return None
 
     response = requests.post(
         "https://api.canva.com/rest/v1/oauth/token",
         auth=(client_id, client_secret),
         headers={"Content-Type": "application/x-www-form-urlencoded"},
-        data={
-            "grant_type": "refresh_token",
-            "refresh_token": refresh_token,
-        },
+        data={"grant_type": "refresh_token", "refresh_token": refresh_token},
         timeout=60,
     )
-
     if not response.ok:
-        # invalid_grant is not retryable. It means Canva rejected the stored
-        # refresh token (invalid/revoked/expired or associated with different
-        # client credentials). Retrying would not repair it.
         if response.status_code == 400:
             try:
                 error = response.json()
             except ValueError:
                 error = {}
-
             if error.get("error") == "invalid_grant":
                 description = error.get("error_description", "Invalid refresh token")
                 raise RuntimeError(
-                    "Canva rejected CANVA_REFRESH_TOKEN with invalid_grant: "
-                    f"{description}. "
-                    "Generate a NEW token with scripts/canva_oauth.js using the "
-                    "same CANVA_CLIENT_ID and CANVA_CLIENT_SECRET currently stored "
-                    "in GitHub Actions, then replace CANVA_REFRESH_TOKEN. "
-                    "Do not reuse an older refresh token."
+                    f"{refresh_name} was rejected with invalid_grant: {description}. "
+                    f"Re-authorize Canva account {number} with its matching client "
+                    "credentials and replace that account's refresh-token secret."
                 )
-
         raise RuntimeError(
-            f"Canva refresh failed ({response.status_code}): "
-            f"{response.text[:1000]}"
+            f"Canva account {number} refresh failed ({response.status_code}): "
+            f"{response.text[:700]}"
         )
 
     data = response.json()
     access = data.get("access_token")
     new_refresh = data.get("refresh_token")
     if not access or not new_refresh:
-        raise RuntimeError("Canva did not return both access_token and refresh_token.")
+        raise RefreshTokenPersistenceError(
+            f"Canva account {number} did not return both access and refresh tokens "
+            "after refresh; the new refresh-token state cannot be safely persisted."
+        )
 
     print(f"::add-mask::{access}")
+    print(f"Canva account {number}: refresh succeeded; saving its rotated refresh token.")
+    # If this writeback fails, abort immediately: Canva has consumed the old
+    # refresh token, so trying to continue would conceal a broken credential.
+    save_refresh_token(repo, github_token, new_refresh, refresh_name)
+    return access
 
-    # Save the newly rotated token immediately. Retries happen only against
-    # GitHub; Canva is never called twice for the same refresh token.
-    save_refresh_token(repo, github_token, new_refresh)
+
+def main():
+    github_token = req("REPO_SECRETS_TOKEN")
+    repo = req("GITHUB_REPOSITORY")
+
+    # Validate GitHub encryption before consuming either single-use Canva token.
+    get_github_public_key(repo, github_headers(github_token))
+
+    access_tokens = {}
+    account_errors = []
+    for number, env_name in ((1, "CANVA_ACCESS_TOKEN"), (2, "CANVA_ACCESS_TOKEN_2")):
+        try:
+            access = _refresh_account(number, github_token, repo)
+            if access:
+                access_tokens[env_name] = access
+        except RefreshTokenPersistenceError:
+            raise
+        except Exception as exc:
+            # Account 1 is preferred, but an independent account can take over.
+            account_errors.append(f"account {number}: {exc}")
+            print(f"::warning::Canva account {number} unavailable: {exc}")
+
+    if not access_tokens:
+        details = "; ".join(account_errors) or "No Canva account credentials configured."
+        raise RuntimeError(f"No Canva account could be authenticated. {details}")
 
     handoff = os.environ.get("CANVA_TOKEN_TRANSFER_FILE", "").strip()
     if handoff:
-        # Write ONLY an encrypted access token to the short-lived Actions artifact.
-        # Never persist either plaintext credentials or refresh-token lineage.
-        seal_access_token(access, handoff, secret=github_token)
+        # Only short-lived access tokens are encrypted into this run's artifact.
+        seal_access_tokens(access_tokens, handoff, secret=github_token)
 
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-        env_file.write(f"CANVA_ACCESS_TOKEN={access}\n")
+        for name, access in access_tokens.items():
+            print(f"::add-mask::{access}")
+            env_file.write(f"{name}={access}\n")
 
-    print("Canva authentication succeeded.")
-    print("Rotated Canva refresh token saved back to GitHub Actions Secrets.")
+    print(
+        "Canva authentication completed. "
+        f"{len(access_tokens)} account(s) ready; refresh tokens saved to matching secrets."
+    )
 
 
 if __name__ == "__main__":
