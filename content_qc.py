@@ -370,6 +370,9 @@ def validate_payload(payload):
     if shorts_scenes:
         if not (70 <= short_words <= 110):
             issues.append(f"short_narration_outside_70_110_words:{short_words}")
+        short_text = " ".join(str(scene.get("text") or scene.get("narration_chunk") or "") for scene in shorts_scenes)
+        if re.search(r"(?i)\\b(?:subscribe|follow)\\b|सब्सक्राइब|फॉलो", short_text):
+            issues.append("platform_specific_cta_in_reusable_short")
 
     filler = ("आज की इस वीडियो में", "नमस्कार दोस्तों", "स्वागत है दोस्तों", "इस वीडियो में हम जानेंगे", "आज हम जानेंगे")
     if any(x in _norm(s.get("text")) for s in scenes for x in filler):
