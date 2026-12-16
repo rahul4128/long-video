@@ -176,9 +176,9 @@ jobs:
       # The declared runtime is a target, not a lock: a shorter complete script
       # may use a slower natural pace and a truthful fitted runtime. QC still
       # blocks anything that cannot reach six minutes at 110–160 WPM.
-      # Validate exactly 6 Long scenes and 5 Shorts. Long runtime is adapted from
-      # actual narration words at a natural 110–160 WPM pace, adapting the
-      # declared runtime when needed within 6–10 minutes. Shorts remain 70–110 words.
+      # Validate exactly 6 Long scenes and 5 Shorts. The production pipelines
+      # retain the 6-10 minute contract; visual-director-v2-oflifepart31 alone
+      # uses the isolated 3-minute / 360-430 word test policy below.
       # Independent Make QA must PASS before any media generation.
       # BEFORE paid media generation.
       - name: Enforce Long + Short content contract before media generation
