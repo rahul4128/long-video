@@ -48,7 +48,7 @@ def _short_title():
     return base[:38]
 
 
-def upload(path, token, name, timeout_s=240):
+def upload(path, name, timeout_s=240, *, token):
     data = Path(path).read_bytes()
     headers = {
         "Authorization": f"Bearer {token}",
@@ -77,7 +77,7 @@ def upload(path, token, name, timeout_s=240):
     raise TimeoutError(f"Canva asset upload timed out: {name}")
 
 
-def create_design(token, asset_id, title, width, height):
+def create_design(asset_id, title, width, height, *, token):
     r = requests.post(
         f"{API}/designs",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
