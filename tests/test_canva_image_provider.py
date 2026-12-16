@@ -51,6 +51,40 @@ class CanvaImageProviderTests(unittest.TestCase):
     def setUp(self):
         provider._LAST_CREATE_AT = 0.0
 
+
+    def test_account_two_is_tried_when_account_one_quota_is_exhausted(self):
+        calls = []
+        def attempt(prompt, destination, aspect_ratio, *, token, timeout_seconds, session):
+            calls.append(token)
+            if token == "primary":
+                raise CanvaImageError("Quota exhausted", "credit_quota_exceeded")
+            return destination
+
+        with patch.dict(os.environ, {
+            "CANVA_ACCESS_TOKEN": "primary",
+            "CANVA_ACCESS_TOKEN_2": "secondary",
+        }), patch.object(provider, "_generate_canva_image_with_token", side_effect=attempt):
+            result = generate_canva_image("temple scene", "scene.jpg")
+
+        self.assertEqual(result, "scene.jpg")
+        self.assertEqual(calls, ["primary", "secondary"])
+
+    def test_both_canva_accounts_fail_as_one_provider_failure(self):
+        calls = []
+        def attempt(prompt, destination, aspect_ratio, *, token, timeout_seconds, session):
+            calls.append(token)
+            raise CanvaImageError("Quota exhausted", "credit_quota_exceeded")
+
+        with patch.dict(os.environ, {
+            "CANVA_ACCESS_TOKEN": "primary",
+            "CANVA_ACCESS_TOKEN_2": "secondary",
+        }), patch.object(provider, "_generate_canva_image_with_token", side_effect=attempt):
+            with self.assertRaises(CanvaImageError) as err:
+                generate_canva_image("temple scene", "scene.jpg")
+
+        self.assertEqual(err.exception.code, "all_accounts_unavailable")
+        self.assertEqual(calls, ["primary", "secondary"])
+
     def test_generated_png_converted_to_valid_jpeg(self):
         session = Session(
             Response(payload={"job": {"id": "j-1", "status": "in_progress"}}),
