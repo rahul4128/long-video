@@ -2232,8 +2232,13 @@ def _try_canva_image(prompt: str, dest: str, aspect_ratio: str) -> bool:
     with _CANVA_IMAGE_REQUEST_LOCK:
         if not _ai_provider_allowed("canva"):
             return False
-        if not os.getenv("CANVA_ACCESS_TOKEN", "").strip():
-            _ai_provider_mark_unavailable("canva", "OAuth access token unavailable; inspect Canva refresh step")
+        if not any(
+            os.getenv(name, "").strip()
+            for name in ("CANVA_ACCESS_TOKEN", "CANVA_ACCESS_TOKEN_2")
+        ):
+            _ai_provider_mark_unavailable(
+                "canva", "No Canva OAuth access token available from either account; inspect refresh step"
+            )
             return False
 
         with _CANVA_IMAGE_COUNTER_LOCK:
@@ -2256,7 +2261,7 @@ def _try_canva_image(prompt: str, dest: str, aspect_ratio: str) -> bool:
             if exc.code in {
                 "credit_quota_exceeded", "credit_quota_cooldown", "permission_denied",
                 "missing_scope", "user_role_required", "missing_token", "invalid_access_token",
-                "payment_required", "http_402", "http_401", "model_not_available",
+                "payment_required", "http_402", "http_401", "model_not_available", "all_accounts_unavailable",
             }:
                 _ai_provider_mark_unavailable("canva", f"{exc.code}: {str(exc)[:130]}")
             else:
