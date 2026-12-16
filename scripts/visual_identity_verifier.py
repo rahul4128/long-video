@@ -48,6 +48,7 @@ IDENTITY_PROMPTS = {
 # character recognised by visual_matcher can be regenerated consistently.
 IDENTITY_DESCRIPTIONS = {
     "krishna": "Lord Krishna, blue-skinned Hindu deity with peacock feather and flute",
+    "buddha": "Gautama Buddha, the historical Buddhist teacher, seated or standing in monastic robes with ushnisha",
     "radha": "Radha, the adult woman and beloved of Lord Krishna, traditional Braj attire",
     "shiva": "Lord Shiva, Hindu deity with matted hair, crescent moon and trident",
     "parvati": "Goddess Parvati, Hindu goddess, traditional sari, distinct from Durga",
@@ -67,6 +68,7 @@ IDENTITY_DESCRIPTIONS = {
 }
 IDENTITY_EXCLUSIONS = {
     "krishna": "NOT Gautama Buddha, NOT a generic monk, NOT another deity",
+    "buddha": "NOT Lord Krishna, NOT another Hindu deity, NOT a generic monk without Buddha iconography",
     "radha": "NOT Sita, NOT Draupadi, NOT a generic woman",
     "shiva": "NOT Buddha, NOT a generic meditator, NOT another deity",
     "parvati": "NOT Durga, NOT Lakshmi, NOT a generic woman",
