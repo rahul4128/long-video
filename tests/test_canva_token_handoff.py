@@ -27,7 +27,7 @@ class CanvaTokenHandoffTests(TestCase):
             cwd=root, env=env, capture_output=True, text=True, timeout=10,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Missing CANVA_CLIENT_ID", result.stderr)
+        self.assertIn("Missing REPO_SECRETS_TOKEN", result.stderr)
         self.assertNotIn("ModuleNotFoundError", result.stderr)
 
     def test_encrypted_token_roundtrip_without_plaintext_leak(self):
