@@ -6,7 +6,10 @@ import time
 
 import requests
 from nacl.public import PublicKey, SealedBox
-from canva_token_handoff import seal_access_tokens
+try:
+    from canva_token_handoff import seal_access_tokens
+except ModuleNotFoundError:  # Support imports from the repository root in unit tests.
+    from scripts.canva_token_handoff import seal_access_tokens
 
 
 def req(name):
