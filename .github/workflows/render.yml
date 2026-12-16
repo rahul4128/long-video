@@ -187,7 +187,20 @@ jobs:
           set -euo pipefail
           export DISPATCH_PAYLOAD="$(python -c 'import json; print(json.dumps(json.load(open("out/replay_inputs.json", encoding="utf-8"))["payload"], ensure_ascii=False))')"
           export REQUIRE_INDEPENDENT_QA=true
-          export LOCK_REQUESTED_DURATION=false
+          PIPELINE="${{ steps.store.outputs.pipeline }}"
+          if [[ "$PIPELINE" == "visual-director-v2-oflifepart31" ]]; then
+            # This isolated Make test pipeline intentionally produces a 3-minute
+            # Long episode (360-430 words). Keep the production 6-10 minute
+            # contract unchanged for every other pipeline.
+            export LONG_MIN_TARGET_MINUTES=2.25
+            export LONG_MAX_TARGET_MINUTES=4
+            export LONG_MIN_WPM=110
+            export LONG_MAX_WPM=160
+            export LONG_DEFAULT_WPM=130
+            export LOCK_REQUESTED_DURATION=true
+          else
+            export LOCK_REQUESTED_DURATION=false
+          fi
           python content_qc.py
           python -m py_compile retention_audit.py
           python retention_audit.py
