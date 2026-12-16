@@ -59,6 +59,19 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertEqual(set(verdict["entities"]), {"krishna", "arjuna"})
         self.assertEqual(len(calls), 2)
 
+    def test_karna_identity_is_supported_and_verified(self):
+        verdict = verify_named_identity(
+            self.image, "Karna stands with Duryodhana on the battlefield",
+            scorer=lambda path, prompts: [29.0, 18.0, 15.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertIn("karna", verdict["entities"])
+
+    def test_every_visual_matcher_identity_has_a_verifier_prompt(self):
+        from visual_matcher import ENTITY_ALIASES
+        from scripts.visual_identity_verifier import IDENTITY_PROMPTS
+        self.assertEqual(set(ENTITY_ALIASES), set(IDENTITY_PROMPTS))
+
     def test_non_named_scene_does_not_require_identity_model(self):
         verdict = verify_named_identity(self.image, "A peaceful sunrise over a river")
         self.assertTrue(verdict["verified"])
