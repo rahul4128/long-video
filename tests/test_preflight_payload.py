@@ -41,6 +41,15 @@ class PreflightPayloadTests(unittest.TestCase):
         self.assertIn("run: python -m scripts.preflight_payload", workflow)
         self.assertNotIn("run: python scripts/preflight_payload.py", workflow)
 
+    def test_three_minute_policy_is_scoped_to_visual_director_test_pipeline(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" /
+                    "workflows" / "render.yml").read_text(encoding="utf-8")
+        self.assertIn('if [[ "$PIPELINE" == "visual-director-v2-oflifepart31" ]]', workflow)
+        self.assertIn("export LONG_MIN_TARGET_MINUTES=2.25", workflow)
+        self.assertIn("export LONG_MAX_TARGET_MINUTES=4", workflow)
+        self.assertIn("export LOCK_REQUESTED_DURATION=true", workflow)
+        self.assertIn("export LOCK_REQUESTED_DURATION=false", workflow)
+
     def test_manual_story_file_option_replaces_large_payload_paste(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" /
                     "workflows" / "render.yml").read_text(encoding="utf-8")
