@@ -13,6 +13,7 @@ import re
 from typing import Dict, List, Set, Tuple
 
 ENTITY_ALIASES: Dict[str, Set[str]] = {
+    "buddha": {"buddha", "गौतम बुद्ध", "बुद्ध", "gautama buddha"},
     "krishna": {"krishna", "कृष्ण", "shri krishna", "lord krishna", "kanha", "कान्हा", "kanhaiya", "कन्हैया", "gopal", "गोपाल", "govinda", "गोविंद"},
     "radha": {"radha", "राधा", "radharani", "राधारानी"},
     "shiva": {"shiva", "शिव", "mahadev", "महादेव", "bholenath", "भोलेनाथ", "rudra", "रुद्र"},
