@@ -1,0 +1,49 @@
+name: Canva Account Failover Tests
+
+on:
+  push:
+    branches:
+      - feature/canva-account-failover-current
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install minimal test dependencies
+        run: python -m pip install requests "Pillow>=10,<12" pynacl
+
+      - name: Compile Canva integration modules
+        run: |
+          python -m py_compile \
+            scripts/refresh_canva_token.py \
+            scripts/canva_token_handoff.py \
+            scripts/canva_image_provider.py \
+            scripts/canva_asset_bridge.py \
+            generate_assets.py
+
+      - name: Test Canva image account failover
+        run: python -m unittest discover -s tests -p 'test_canva_image_provider.py' -v
+
+      - name: Test encrypted multi-account token handoff
+        run: python -m unittest discover -s tests -p 'test_canva_token_handoff.py' -v
+
+      - name: Test independent OAuth refresh and rotation
+        run: python -m unittest discover -s tests -p 'test_refresh_canva_token.py' -v
+
+      - name: Test Canva finishing account fallback
+        run: python -m unittest discover -s tests -p 'test_canva_asset_bridge.py' -v
