@@ -174,6 +174,20 @@ class CanvaImageProviderTests(unittest.TestCase):
         self.assertIn("default: '80'", workflow)
         self.assertIn("github.event_name == 'repository_dispatch'", workflow)
 
+    def test_canva_is_first_ai_image_provider_when_enabled(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "generate_assets.py").read_text(encoding="utf-8")
+        workflow = (root / ".github/workflows/render.yml").read_text(encoding="utf-8")
+        self.assertIn('os.getenv("CANVA_IMAGE_PRIORITY", "first")', source)
+        self.assertIn("CANVA_IMAGE_PRIORITY: first", workflow)
+        canva_gate = source.index("if canva_first:")
+        huggingface = source.index("generate_huggingface_image(", canva_gate)
+        pollinations = source.index("download_pollinations_fallback(", huggingface)
+        cloudflare = source.index("generate_cloudflare_flux(", pollinations)
+        self.assertLess(canva_gate, huggingface)
+        self.assertLess(huggingface, pollinations)
+        self.assertLess(pollinations, cloudflare)
+
     def test_disabled_token_no_api_call(self):
         session = Session(Response())
         with self.assertRaises(CanvaImageError) as err:
