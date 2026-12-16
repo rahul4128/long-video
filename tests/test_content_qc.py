@@ -175,6 +175,13 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertTrue(any("short_narration_outside_70_110_words" in x for x in report["issues"]))
 
+    def test_rejects_platform_specific_cta_in_reusable_short(self):
+        payload = _payload([130] * 6)
+        payload["shorts"]["scenes"][-1]["text"] = "ऐसी और कहानियों के लिए जुड़े रहें। सब्सक्राइब करें।"
+        report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertIn("platform_specific_cta_in_reusable_short", report["issues"])
+
 
     def test_production_requires_independent_qa_pass(self):
         payload = _payload([180] * 6)
