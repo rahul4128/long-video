@@ -85,6 +85,16 @@ IDENTITY_EXCLUSIONS = {
     "bhishma": "NOT Drona, NOT a young warrior, NOT a deity",
 }
 
+# Build a contrastive prompt set for every entity recognised by visual_matcher.
+# The expected identity is always first; alternatives make common substitutions
+# (another mythological figure or a generic person) compete with it.
+for _entity, _description in IDENTITY_DESCRIPTIONS.items():
+    IDENTITY_PROMPTS.setdefault(_entity, [
+        f"A clear, culturally accurate depiction of {_description}.",
+        "A different named Hindu or Mahabharata character, not the requested identity.",
+        "A generic unrelated person or scene with no identifying iconography.",
+    ])
+
 # CLIP cosine similarities are not probabilities. Require both a minimum
 # positive score and a clear margin over the strongest competing depiction.
 MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "22.0"))
