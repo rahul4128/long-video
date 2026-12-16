@@ -3874,23 +3874,12 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
 
     report = {"format": format_name, "checked": 0, "retried": 0,
               "replaced": 0, "blocked": []}
-    entities_supported = {"krishna", "rama", "shiva", "hanuman", "buddha", "arjuna"}
-    identity_names = {
-        "krishna": "Lord Krishna, blue-skinned Hindu deity with peacock feather and flute",
-        "rama": "Lord Rama, Hindu deity with bow and arrow",
-        "shiva": "Lord Shiva, Hindu deity with matted hair and trident",
-        "hanuman": "Lord Hanuman, Hindu monkey deity",
-        "buddha": "Gautama Buddha, Buddhist spiritual teacher",
-        "arjuna": "Arjuna, the adult Pandava warrior prince with bow",
-    }
-    exclusions = {
-        "krishna": "NOT Gautama Buddha, NOT a generic monk, NOT an unrelated deity",
-        "rama": "NOT Krishna, NOT Buddha, NOT a generic warrior",
-        "shiva": "NOT Buddha, NOT a generic meditator, NOT another deity",
-        "hanuman": "NOT Ganesha, NOT Buddha, NOT a human warrior",
-        "buddha": "NOT Krishna, NOT a Hindu deity, NOT a generic meditator",
-        "arjuna": "NOT Krishna, NOT Buddha, NOT a monk; Arjuna is a human warrior",
-    }
+    from scripts.visual_identity_verifier import (
+        IDENTITY_DESCRIPTIONS, IDENTITY_EXCLUSIONS,
+    )
+    entities_supported = set(IDENTITY_DESCRIPTIONS)
+    identity_names = IDENTITY_DESCRIPTIONS
+    exclusions = IDENTITY_EXCLUSIONS
 
     for scene_no, scene in enumerate(scenes, 1):
         beats = {
@@ -3959,7 +3948,7 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
             generated = generate_ai_image(
                 retry_prompt, dest, aspect_ratio=aspect,
                 pollinations_width=width, pollinations_height=height,
-                allow_canva=False,
+                allow_canva=True,
             )
             if not generated or not _valid_generated_image(dest):
                 report["blocked"].append({
