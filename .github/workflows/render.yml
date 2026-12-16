@@ -678,6 +678,15 @@ jobs:
           COLOR_MATCH_ENABLED: ${{ vars.COLOR_MATCH_ENABLED || 'true' }}
           SPOKEN_HINDI_STRICT: ${{ vars.SPOKEN_HINDI_STRICT || 'false' }}
           EDITING_METRICS_SCOPE: ${{ needs.preflight.outputs.pipeline }}
+          # Keep the target test pipeline's 3-minute policy consistent across
+          # preflight and asset generation. All production pipelines retain
+          # the normal 6-10 minute contract.
+          LONG_MIN_TARGET_MINUTES: ${{ needs.preflight.outputs.pipeline == 'visual-director-v2-oflifepart31' && '2.25' || '6' }}
+          LONG_MAX_TARGET_MINUTES: ${{ needs.preflight.outputs.pipeline == 'visual-director-v2-oflifepart31' && '4' || '10' }}
+          LONG_MIN_WPM: '110'
+          LONG_MAX_WPM: '160'
+          LONG_DEFAULT_WPM: '130'
+          LOCK_REQUESTED_DURATION: ${{ needs.preflight.outputs.pipeline == 'visual-director-v2-oflifepart31' && 'true' || 'false' }}
         run: |
           export DISPATCH_PAYLOAD="$(python -c 'import json; print(json.load(open("out/replay_inputs.json", encoding="utf-8"))["payload"])')"
           python generate_assets.py
