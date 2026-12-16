@@ -10,6 +10,7 @@ jobs:
 
     env:
       CANVA_ACCESS_TOKEN: ${{ secrets.CANVA_ACCESS_TOKEN }}
+      CANVA_ACCESS_TOKEN_2: ${{ secrets.CANVA_ACCESS_TOKEN_2 }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
@@ -22,8 +23,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "${CANVA_ACCESS_TOKEN}" || { echo "Missing CANVA_ACCESS_TOKEN"; exit 1; }
-          echo "Canva access token is present."
+          if [ -z "${CANVA_ACCESS_TOKEN}" ] && [ -z "${CANVA_ACCESS_TOKEN_2}" ]; then
+            echo "Missing both Canva access tokens"
+            exit 1
+          fi
+          echo "At least one Canva access token is present."
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -88,6 +92,7 @@ jobs:
         shell: bash
         env:
           CANVA_ACCESS_TOKEN: ${{ secrets.CANVA_ACCESS_TOKEN }}
+          CANVA_ACCESS_TOKEN_2: ${{ secrets.CANVA_ACCESS_TOKEN_2 }}
           CANVA_ASSET_BRIDGE_ENABLED: 'true'
           CANVA_UPLOAD_SCENE_ASSETS: 'true'
         run: |

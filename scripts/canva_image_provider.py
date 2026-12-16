@@ -131,7 +131,7 @@ def _api_json(response):
     return data
 
 
-def generate_canva_image(prompt, destination, aspect_ratio="16:9", *, token=None,
+def _generate_canva_image_with_token(prompt, destination, aspect_ratio="16:9", *, token=None,
                          timeout_seconds=150, session=None):
     """Generate one real 16:9/9:16 image, returning the image output path.
 
@@ -203,3 +203,51 @@ def generate_canva_image(prompt, destination, aspect_ratio="16:9", *, token=None
         return str(destination)
     except requests.RequestException as exc:
         raise CanvaImageError(f"Canva network issue: {type(exc).__name__}", "network_failure") from exc
+
+def generate_canva_image(prompt, destination, aspect_ratio="16:9", *, token=None,
+                         timeout_seconds=150, session=None):
+    """Generate with Account 1 first, then Account 2 if the first is unavailable.
+
+    An explicitly supplied token preserves the original single-account API.
+    Otherwise credentials are read independently from CANVA_ACCESS_TOKEN and
+    CANVA_ACCESS_TOKEN_2, with the existing provider fallback above this layer
+    remaining unchanged.
+    """
+    if token is not None:
+        return _generate_canva_image_with_token(
+            prompt, destination, aspect_ratio, token=token,
+            timeout_seconds=timeout_seconds, session=session,
+        )
+
+    accounts = [
+        ("Account 1", os.environ.get("CANVA_ACCESS_TOKEN", "").strip()),
+        ("Account 2", os.environ.get("CANVA_ACCESS_TOKEN_2", "").strip()),
+    ]
+    accounts = [(label, value) for label, value in accounts if value]
+    if not accounts:
+        raise CanvaImageError(
+            "Neither CANVA_ACCESS_TOKEN nor CANVA_ACCESS_TOKEN_2 is available",
+            "missing_token",
+        )
+
+    failures = []
+    for index, (label, account_token) in enumerate(accounts):
+        try:
+            return _generate_canva_image_with_token(
+                prompt, destination, aspect_ratio, token=account_token,
+                timeout_seconds=timeout_seconds, session=session,
+            )
+        except CanvaImageError as exc:
+            failures.append(f"{label}: {exc}")
+            if exc.code in ("invalid_aspect", "invalid_prompt", "unsafe_input"):
+                raise
+            if index < len(accounts) - 1:
+                print(
+                    f"Canva {label} unavailable ({exc.code}); trying the next account.",
+                    flush=True,
+                )
+
+    raise CanvaImageError(
+        "All configured Canva accounts failed: " + " | ".join(failures),
+        "all_accounts_unavailable",
+    )

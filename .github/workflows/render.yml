@@ -330,6 +330,9 @@ jobs:
           CANVA_CLIENT_ID: ${{ secrets.CANVA_CLIENT_ID }}
           CANVA_CLIENT_SECRET: ${{ secrets.CANVA_CLIENT_SECRET }}
           CANVA_REFRESH_TOKEN: ${{ secrets.CANVA_REFRESH_TOKEN }}
+          CANVA_CLIENT_ID_2: ${{ secrets.CANVA_CLIENT_ID_2 }}
+          CANVA_CLIENT_SECRET_2: ${{ secrets.CANVA_CLIENT_SECRET_2 }}
+          CANVA_REFRESH_TOKEN_2: ${{ secrets.CANVA_REFRESH_TOKEN_2 }}
           REPO_SECRETS_TOKEN: ${{ secrets.REPO_SECRETS_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/refresh_canva_token.py
@@ -608,6 +611,9 @@ jobs:
           CANVA_CLIENT_ID: ${{ secrets.CANVA_CLIENT_ID }}
           CANVA_CLIENT_SECRET: ${{ secrets.CANVA_CLIENT_SECRET }}
           CANVA_REFRESH_TOKEN: ${{ secrets.CANVA_REFRESH_TOKEN }}
+          CANVA_CLIENT_ID_2: ${{ secrets.CANVA_CLIENT_ID_2 }}
+          CANVA_CLIENT_SECRET_2: ${{ secrets.CANVA_CLIENT_SECRET_2 }}
+          CANVA_REFRESH_TOKEN_2: ${{ secrets.CANVA_REFRESH_TOKEN_2 }}
           REPO_SECRETS_TOKEN: ${{ secrets.REPO_SECRETS_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           CANVA_TOKEN_TRANSFER_FILE: out/canva-token.enc
@@ -1273,6 +1279,9 @@ jobs:
           CANVA_CLIENT_ID: ${{ secrets.CANVA_CLIENT_ID }}
           CANVA_CLIENT_SECRET: ${{ secrets.CANVA_CLIENT_SECRET }}
           CANVA_REFRESH_TOKEN: ${{ secrets.CANVA_REFRESH_TOKEN }}
+          CANVA_CLIENT_ID_2: ${{ secrets.CANVA_CLIENT_ID_2 }}
+          CANVA_CLIENT_SECRET_2: ${{ secrets.CANVA_CLIENT_SECRET_2 }}
+          CANVA_REFRESH_TOKEN_2: ${{ secrets.CANVA_REFRESH_TOKEN_2 }}
           REPO_SECRETS_TOKEN: ${{ secrets.REPO_SECRETS_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/refresh_canva_token.py

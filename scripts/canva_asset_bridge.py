@@ -48,7 +48,7 @@ def _short_title():
     return base[:38]
 
 
-def upload(path, token, name, timeout_s=240):
+def upload(path, name, timeout_s=240, *, token):
     data = Path(path).read_bytes()
     headers = {
         "Authorization": f"Bearer {token}",
@@ -77,7 +77,7 @@ def upload(path, token, name, timeout_s=240):
     raise TimeoutError(f"Canva asset upload timed out: {name}")
 
 
-def create_design(token, asset_id, title, width, height):
+def create_design(asset_id, title, width, height, *, token):
     r = requests.post(
         f"{API}/designs",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
@@ -99,15 +99,32 @@ def create_design(token, asset_id, title, width, height):
     }
 
 
+def run_with_account_fallback(operation, tokens, label, *args, **kwargs):
+    """Run one Canva operation with Account 1 first and Account 2 as fallback."""
+    failures = []
+    for index, (account_name, token) in enumerate(tokens):
+        try:
+            return operation(*args, token=token, **kwargs), account_name, token
+        except Exception as exc:
+            failures.append(f"{account_name}: {type(exc).__name__}: {str(exc)[:180]}")
+            if index < len(tokens) - 1:
+                print(f"::warning::Canva {label} failed on {account_name}; trying the next account.")
+    raise RuntimeError(f"Canva {label} failed on all configured accounts: " + " | ".join(failures))
+
+
 def main():
     out_dir = Path("out")
     out_dir.mkdir(exist_ok=True)
     notes_path = out_dir / "canva_notes.md"
     report = {"enabled": False, "assets": [], "designs": [], "warnings": []}
 
-    token = os.getenv("CANVA_ACCESS_TOKEN", "").strip()
+    tokens = [
+        ("Account 1", os.getenv("CANVA_ACCESS_TOKEN", "").strip()),
+        ("Account 2", os.getenv("CANVA_ACCESS_TOKEN_2", "").strip()),
+    ]
+    tokens = [(name, token) for name, token in tokens if token]
     enabled = os.getenv("CANVA_ASSET_BRIDGE_ENABLED", "true").lower() == "true"
-    if not enabled or not token:
+    if not enabled or not tokens:
         msg = "Canva finishing skipped (disabled or no access token)."
         print(msg)
         notes_path.write_text(f"_{msg}_\n", encoding="utf-8")
@@ -169,17 +186,26 @@ def main():
             continue
         try:
             is_video = path.suffix.lower() in (".mp4", ".mov", ".webm")
-            asset = upload(path, token, asset_name, timeout_s=600 if is_video else 120)
+            asset, account_name, active_token = run_with_account_fallback(
+                upload, tokens, f"upload for {path}", path, asset_name,
+                timeout_s=600 if is_video else 120,
+            )
             entry = {"path": str(path), "name": asset_name, "assetId": asset.get("id"),
-                     "type": "video" if is_video else "image"}
+                     "type": "video" if is_video else "image", "account": account_name}
             report["assets"].append(entry)
-            print(f"Canva: uploaded {path} -> asset {asset.get('id')}")
+            print(f"Canva: uploaded {path} via {account_name} -> asset {asset.get('id')}")
             if design_spec and asset.get("id"):
                 label, w, h = design_spec
-                design = create_design(token, asset["id"], f"{label} | {title}", w, h)
+                # The uploaded asset belongs to the account that created it;
+                # keep design creation on that same account rather than switching
+                # to an account that may not have access to the asset.
+                design = create_design(
+                    asset["id"], f"{label} | {title}", w, h, token=active_token,
+                )
                 design["label"] = label
+                design["account"] = account_name
                 report["designs"].append(design)
-                print(f"Canva: created design '{label}' -> {design.get('edit_url')}")
+                print(f"Canva: created design '{label}' via {account_name} -> {design.get('edit_url')}")
         except Exception as exc:
             msg = f"Canva step failed for {path}: {exc}"
             report["warnings"].append(msg)
