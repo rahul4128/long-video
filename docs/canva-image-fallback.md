@@ -1,9 +1,20 @@
 # Canva AI image fallback — visual-director-v2
 
-This optional fallback runs **after** Pexels/Pixabay/Coverr retrieval and the
-existing Hugging Face / Pollinations / Cloudflare image attempts. It runs
-**before** the existing framing gate, storyboard review and Remotion renders.
-No placeholder is allowed to silently pass the narrative visual QC gate.
+Canva is the **first AI image-generation provider** whenever
+`use_canva_images=true` is set. The pipeline still searches for narration-
+matched stock video first because a verified moving shot is preferable to a
+still; when an AI still is required, Canva is tried before Hugging Face,
+Pollinations and Cloudflare. Canva output must pass the same framing and
+narrative relevance checks as every other image.
+
+If Canva returns an account-level quota or permission error, its circuit
+breaker stops further Canva requests for that run and the other providers are
+tried. If Canva's own AI credit quota is exhausted, no code can make Canva
+generate another image until Canva restores the allowance. If all providers
+are unavailable, the workflow fails closed instead of using unrelated
+visuals. Canva storage capacity (GB) is separate from Canva AI generation
+credits.
+
 
 Canva Connect Image Generation is a preview API; generation requires an
 authenticated Canva user with the `asset:write` OAuth scope and consumes the
