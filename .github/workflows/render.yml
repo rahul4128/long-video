@@ -238,8 +238,22 @@ jobs:
           npx tsc --noEmit
 
       - name: Run ALL asset/editing/sound regressions before media generation
+        env:
+          PIPELINE: ${{ steps.store.outputs.pipeline }}
         run: |
           set -euo pipefail
+          # Mirror the exact duration contract used by the cached-story content
+          # gate above. Without this, the regression that revalidates the cached
+          # 3-minute Visual Director story accidentally applies the 6-10 minute
+          # production defaults and rejects a valid test-pipeline payload.
+          if [[ "$PIPELINE" == "visual-director-v2-oflifepart31" ]]; then
+            export LONG_MIN_TARGET_MINUTES=2.25
+            export LONG_MAX_TARGET_MINUTES=4
+            export LONG_MIN_WPM=110
+            export LONG_MAX_WPM=160
+            export LONG_DEFAULT_WPM=130
+            export LOCK_REQUESTED_DURATION=true
+          fi
           for name in \
             test_image_framing.py test_canva_image_provider.py test_canva_token_handoff.py test_gemini_tts.py test_episode_voice.py test_instagram_release_caption.py test_instagram_reel.py test_music_engine.py test_editing_director.py test_story_driven_edit.py test_canva_style_editor.py \
             test_story_visual_relevance.py \
