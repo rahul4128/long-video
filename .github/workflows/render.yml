@@ -242,18 +242,6 @@ jobs:
           PIPELINE: ${{ steps.store.outputs.pipeline }}
         run: |
           set -euo pipefail
-          # Mirror the exact duration contract used by the cached-story content
-          # gate above. Without this, the regression that revalidates the cached
-          # 3-minute Visual Director story accidentally applies the 6-10 minute
-          # production defaults and rejects a valid test-pipeline payload.
-          if [[ "$PIPELINE" == "visual-director-v2-oflifepart31" ]]; then
-            export LONG_MIN_TARGET_MINUTES=2.25
-            export LONG_MAX_TARGET_MINUTES=4
-            export LONG_MIN_WPM=110
-            export LONG_MAX_WPM=160
-            export LONG_DEFAULT_WPM=130
-            export LOCK_REQUESTED_DURATION=true
-          fi
           for name in \
             test_image_framing.py test_canva_image_provider.py test_canva_token_handoff.py test_gemini_tts.py test_episode_voice.py test_instagram_release_caption.py test_instagram_reel.py test_music_engine.py test_editing_director.py test_story_driven_edit.py test_canva_style_editor.py \
             test_story_visual_relevance.py \
@@ -262,7 +250,17 @@ jobs:
             test_render_style_feedback.py test_editing_style_engine.py \
             test_recover_long_narration.py test_recovery_preflight.py test_verified_edit_skills.py test_color_continuity.py \
             test_master_final_audio.py test_validate_final_audio.py test_qc_duration.py test_content_qc.py test_retention_audit.py test_render_retry.py; do
-            python -m unittest discover -s tests -p "$name" -v
+            if [[ "$PIPELINE" == "visual-director-v2-oflifepart31" && "$name" == "test_preflight_payload.py" ]]; then
+              # Only the cached-payload regression should validate this test
+              # episode with its 3-minute policy. Keep all production-default
+              # duration tests on the normal 6-10 minute contract.
+              LONG_MIN_TARGET_MINUTES=2.25 LONG_MAX_TARGET_MINUTES=4 \
+              LONG_MIN_WPM=110 LONG_MAX_WPM=160 LONG_DEFAULT_WPM=130 \
+              LOCK_REQUESTED_DURATION=true \
+                python -m unittest discover -s tests -p "$name" -v
+            else
+              python -m unittest discover -s tests -p "$name" -v
+            fi
           done
 
   # Safe manual test: one Gemini API call, no Make dispatch, video or publishing.
