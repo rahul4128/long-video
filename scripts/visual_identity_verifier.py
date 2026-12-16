@@ -43,6 +43,48 @@ IDENTITY_PROMPTS = {
         "A statue or painting of Gautama Buddha, the Buddhist spiritual teacher.",
     ],
 }
+
+# Descriptions are shared with the targeted regeneration path so every
+# character recognised by visual_matcher can be regenerated consistently.
+IDENTITY_DESCRIPTIONS = {
+    "krishna": "Lord Krishna, blue-skinned Hindu deity with peacock feather and flute",
+    "radha": "Radha, the adult woman and beloved of Lord Krishna, traditional Braj attire",
+    "shiva": "Lord Shiva, Hindu deity with matted hair, crescent moon and trident",
+    "parvati": "Goddess Parvati, Hindu goddess, traditional sari, distinct from Durga",
+    "hanuman": "Lord Hanuman, Hindu monkey-faced deity, devotional gada",
+    "rama": "Lord Rama, Hindu deity, royal bow and arrow, distinct from Krishna",
+    "sita": "Sita, adult queen from Ramayana, traditional sari, distinct from Radha",
+    "ganesha": "Lord Ganesha, elephant-headed Hindu deity",
+    "vishnu": "Lord Vishnu, four-armed Hindu deity with conch and discus",
+    "lakshmi": "Goddess Lakshmi, Hindu goddess, lotus and traditional sari",
+    "saraswati": "Goddess Saraswati, Hindu goddess with veena and white attire",
+    "durga": "Goddess Durga, Hindu goddess, warrior form, lion mount",
+    "kartikeya": "Lord Kartikeya, Hindu deity, youthful warrior with spear",
+    "arjuna": "Arjuna, adult Pandava warrior prince from Mahabharata, holding a bow",
+    "karna": "Karna, adult Mahabharata warrior, golden kavacha and kundala, bow, royal ancient Indian armour",
+    "draupadi": "Draupadi, adult queen from Mahabharata, traditional royal attire in an ancient palace",
+    "bhishma": "Bhishma, elderly Mahabharata warrior with white beard, white hair and ancient armour",
+}
+IDENTITY_EXCLUSIONS = {
+    "krishna": "NOT Gautama Buddha, NOT a generic monk, NOT another deity",
+    "radha": "NOT Sita, NOT Draupadi, NOT a generic woman",
+    "shiva": "NOT Buddha, NOT a generic meditator, NOT another deity",
+    "parvati": "NOT Durga, NOT Lakshmi, NOT a generic woman",
+    "hanuman": "NOT Ganesha, NOT Buddha, NOT a human warrior",
+    "rama": "NOT Krishna, NOT Buddha, NOT a generic warrior",
+    "sita": "NOT Radha, NOT Draupadi, NOT a generic woman",
+    "ganesha": "NOT Hanuman, NOT Buddha, NOT a human warrior",
+    "vishnu": "NOT Shiva, NOT Krishna, NOT Buddha",
+    "lakshmi": "NOT Saraswati, NOT Durga, NOT a generic woman",
+    "saraswati": "NOT Lakshmi, NOT Durga, NOT a generic woman",
+    "durga": "NOT Parvati in a non-warrior depiction, NOT Lakshmi, NOT Saraswati",
+    "kartikeya": "NOT Ganesha, NOT Hanuman, NOT a generic child",
+    "arjuna": "NOT Krishna, NOT Buddha, NOT a monk; Arjuna is a human warrior",
+    "karna": "NOT Arjuna, NOT Krishna, NOT Buddha; Karna is a human warrior",
+    "draupadi": "NOT Sita, NOT Radha, NOT a generic woman",
+    "bhishma": "NOT Drona, NOT a young warrior, NOT a deity",
+}
+
 # CLIP cosine similarities are not probabilities. Require both a minimum
 # positive score and a clear margin over the strongest competing depiction.
 MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "22.0"))
