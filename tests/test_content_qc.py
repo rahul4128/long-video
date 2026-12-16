@@ -1,4 +1,4 @@
-"""Regression tests for the 6–10-minute Long and standalone Short contract."""
+"""Regression tests for production 6–10-minute and scoped 3-minute Long contracts."""
 import os
 import unittest
 from unittest.mock import patch
@@ -111,6 +111,50 @@ class LongAndShortContentQCTests(unittest.TestCase):
         self.assertEqual(report["longNarrationWords"], 720)
         self.assertEqual(report["absoluteMinimumLongWords"], 960)
         self.assertTrue(any("long_narration_below_absolute_runtime_word_floor:720:minimum_960" in issue for issue in report["issues"]), report["issues"])
+
+    def test_visual_director_three_minute_policy_accepts_360_to_430_words(self):
+        policy = {
+            "LONG_MIN_TARGET_MINUTES": "2.25",
+            "LONG_MAX_TARGET_MINUTES": "4",
+            "LONG_MIN_WPM": "110",
+            "LONG_MAX_WPM": "160",
+            "LONG_DEFAULT_WPM": "130",
+            "LOCK_REQUESTED_DURATION": "true",
+        }
+        for counts, expected_wpm, expected_words in (
+            ([60] * 6, 120, 360),
+            ([72, 72, 72, 72, 71, 71], 143, 430),
+        ):
+            with self.subTest(expected_words=expected_words), patch.dict(os.environ, policy):
+                payload = _payload(counts)
+                payload["_meta"]["target_duration_minutes"] = 3
+                report = validate_payload(payload)
+            self.assertTrue(report["ok"], report["issues"])
+            self.assertEqual(report["longNarrationWords"], expected_words)
+            self.assertEqual(report["requestedLongMinutes"], 3)
+            self.assertEqual(report["wordsPerMinute"], expected_wpm)
+            self.assertEqual(report["absoluteMinimumLongWords"], 360)
+
+    def test_visual_director_three_minute_policy_rejects_below_360_word_floor(self):
+        policy = {
+            "LONG_MIN_TARGET_MINUTES": "2.25",
+            "LONG_MAX_TARGET_MINUTES": "4",
+            "LONG_MIN_WPM": "110",
+            "LONG_MAX_WPM": "160",
+            "LONG_DEFAULT_WPM": "130",
+            "LOCK_REQUESTED_DURATION": "true",
+        }
+        with patch.dict(os.environ, policy):
+            payload = _payload([60, 60, 60, 60, 60, 59])
+            payload["_meta"]["target_duration_minutes"] = 3
+            report = validate_payload(payload)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["longNarrationWords"], 359)
+        self.assertEqual(report["absoluteMinimumLongWords"], 360)
+        self.assertTrue(any(
+            issue.startswith("long_narration_below_absolute_runtime_word_floor:359:minimum_360")
+            for issue in report["issues"]
+        ), report["issues"])
 
     def test_adapts_voice_pace_to_actual_narration(self):
         payload = _payload([200] * 6)
