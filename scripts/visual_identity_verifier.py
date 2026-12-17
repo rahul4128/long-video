@@ -141,46 +141,99 @@ def _score_image(path, prompts):
         return (100.0 * image_features @ text_features.T).squeeze(0).cpu().tolist()
 
 
-def verify_named_identity(path, *texts, scorer=None):
-    """Return a structured verdict for the image bytes at path.
+def _canonical_entity_name(name):
+    """Map known aliases to their shared verifier key; preserve new story names."""
+    from visual_matcher import ENTITY_ALIASES
+    value = str(name or "").strip()
+    folded = value.casefold()
+    for canonical, aliases in ENTITY_ALIASES.items():
+        if folded == canonical.casefold() or any(
+            folded == str(alias).casefold() for alias in aliases
+        ):
+            return canonical
+    return value
 
-    Non-named scenes are not in scope. Named identities without a supported
-    contrastive prompt, model errors, and ambiguous scores are rejected.
+
+def _dynamic_entity_prompts(entity, context, other_entities=()):
+    """Build contrastive prompts for story entities absent from static aliases.
+
+    The approved story/beat prompt supplies the visual description. This makes
+    new characters, places, creatures and named objects verifiable without
+    adding them to a code-maintained catalogue for every episode.
+    """
+    context = " ".join(str(value or "").strip() for value in context if str(value or "").strip())
+    rivals = ", ".join(str(value) for value in other_entities if str(value) != str(entity))
+    target = f"the named subject or object {entity}"
+    scene = f"Scene description: {context}." if context else ""
+    rival_clause = f" Other named elements in the scene: {rivals}." if rivals else ""
+    return [
+        f"A clear, accurate image visibly depicting {target}. {scene}{rival_clause}",
+        f"The same general scene, but {entity} is absent or replaced by a different named subject or object. {scene}",
+        f"An unrelated scene that does not depict {entity}, with generic people or objects instead.",
+    ]
+
+
+def verify_named_identity(path, *texts, entities=None, scorer=None):
+    """Verify named visual entities using story-provided names and context.
+
+    Known identities use their stronger curated contrastive prompts. Any new
+    entity supplied by the approved story uses dynamically composed prompts
+    grounded in that beat's narration, subject, action and visual prompt.
     """
     requirements = extract_visual_requirements(*texts)
-    entities = requirements.get("entities") or []
-    if not entities:
+    detected = requirements.get("entities") or []
+    requested = list(entities or [])
+    all_entities = []
+    for raw in [*detected, *requested]:
+        canonical = _canonical_entity_name(raw)
+        if canonical and canonical not in all_entities:
+            all_entities.append(canonical)
+    if not all_entities:
         return {"required": False, "verified": True, "reason": "no_named_identity"}
+
     image_path = Path(path)
     if not image_path.is_file():
-        return {"required": True, "verified": False, "reason": "image_missing"}
-    unsupported = [entity for entity in entities if entity not in IDENTITY_PROMPTS]
-    if unsupported:
         return {"required": True, "verified": False,
-                "reason": "identity_not_supported_by_verifier", "entities": entities}
+                "reason": "image_missing", "entities": all_entities}
+
     score_fn = scorer or _score_image
     results = {}
+    dynamic_entities = []
+    context = [str(value or "") for value in texts]
     try:
-        for entity in entities:
-            prompts = IDENTITY_PROMPTS[entity]
+        for entity in all_entities:
+            prompts = IDENTITY_PROMPTS.get(entity)
+            if prompts is None:
+                dynamic_entities.append(entity)
+                prompts = _dynamic_entity_prompts(
+                    entity, context, [item for item in all_entities if item != entity]
+                )
             scores = [float(x) for x in score_fn(str(image_path), prompts)]
             if len(scores) != len(prompts):
                 raise ValueError("verifier returned an unexpected score count")
             expected, *alternatives = scores
             rival = max(alternatives)
-            results[entity] = {"expected_score": expected, "strongest_rival_score": rival,
-                               "margin": expected - rival}
+            results[entity] = {
+                "expected_score": expected,
+                "strongest_rival_score": rival,
+                "margin": expected - rival,
+                "verificationMode": "dynamic_story_entity" if entity in dynamic_entities else "curated_identity",
+            }
             if expected < MIN_SCORE:
                 return {"required": True, "verified": False,
-                        "reason": "identity_score_below_threshold", "entities": entities,
+                        "reason": "identity_score_below_threshold",
+                        "entities": all_entities, "dynamicEntities": dynamic_entities,
                         "scores": results}
             if expected - rival < MIN_MARGIN:
                 return {"required": True, "verified": False,
-                        "reason": "identity_ambiguous_or_mismatch", "entities": entities,
+                        "reason": "identity_ambiguous_or_mismatch",
+                        "entities": all_entities, "dynamicEntities": dynamic_entities,
                         "scores": results}
     except Exception as exc:
         return {"required": True, "verified": False,
                 "reason": "identity_verifier_unavailable", "error": str(exc),
-                "entities": entities, "scores": results}
+                "entities": all_entities, "dynamicEntities": dynamic_entities,
+                "scores": results}
     return {"required": True, "verified": True, "reason": "contrastive_identity_match",
-            "entities": entities, "scores": results}
+            "entities": all_entities, "dynamicEntities": dynamic_entities,
+            "scores": results}
