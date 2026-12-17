@@ -6,6 +6,9 @@ class OnlineVisualSourceLicenseTests(unittest.TestCase):
     def test_accepts_explicit_permissive_licenses(self):
         self.assertEqual(normalize_license("https://creativecommons.org/licenses/by/4.0/"), "CC BY")
         self.assertEqual(normalize_license("https://creativecommons.org/licenses/by-sa/4.0/"), "CC BY-SA")
+        self.assertEqual(normalize_license("CC BY-SA 4.0"), "CC BY-SA")
+        self.assertEqual(normalize_license("CC BY 4.0"), "CC BY")
+        self.assertEqual(normalize_license("Creative Commons Attribution 4.0 International"), "CC BY")
         self.assertEqual(normalize_license("https://creativecommons.org/publicdomain/zero/1.0/"), "CC0/Public Domain")
         self.assertEqual(normalize_license("Public Domain"), "Public Domain")
 
