@@ -15,7 +15,7 @@ from pathlib import Path
 
 def normalize(text):
     text = unicodedata.normalize("NFKC", str(text or "")).lower()
-    text = re.sub(r"[\\W_]+", "", text, flags=re.UNICODE)
+    text = re.sub(r"[\W_]+", "", text, flags=re.UNICODE)
     return text
 
 
