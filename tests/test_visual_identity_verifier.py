@@ -92,15 +92,18 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertIn("ancient palace", prompts_seen[0][0])
 
     def test_scene_action_match_is_supported_by_contrastive_score(self):
+        prompts_seen = []
+        def scorer(path, prompts):
+            prompts_seen.extend(prompts)
+            return [29.0, 18.0, 15.0]
         verdict = verify_scene_action(
             self.image, subject="Arjuna", action="drawing his bow",
-            setting="Kurukshetra battlefield",
-            scorer=lambda path, prompts: [29.0, 18.0, 15.0],
+            setting="Kurukshetra battlefield", scorer=scorer,
         )
         self.assertTrue(verdict["verified"])
         self.assertEqual(verdict["status"], "model_supported")
-        self.assertIn("drawing his bow", verdict["prompts"][0] if "prompts" in verdict else
-                      "A clear image showing Arjuna, drawing his bow, Kurukshetra battlefield.")
+        self.assertIn("drawing his bow", prompts_seen[0])
+        self.assertIn("Kurukshetra battlefield", prompts_seen[0])
 
     def test_scene_action_mismatch_is_flagged_not_accepted(self):
         verdict = verify_scene_action(
