@@ -160,8 +160,7 @@ def write_review_html(items):
 <style>body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f3f4f6;color:#17202a}header{padding:22px 5%;background:#17202a;color:white}main{max-width:1100px;margin:24px auto;padding:0 16px}.notice{background:#fff4d6;padding:14px;margin-bottom:18px}.shot{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:18px;background:white;border:1px solid #ddd;border-radius:10px;padding:14px;margin:14px 0}.shot.flagged{border:2px solid #c2410c}.shot img{width:100%;max-height:260px;object-fit:contain;background:#20242a;border-radius:6px}h2{font-size:18px;margin:0 0 8px}.shot p{margin:8px 0}.review{font-weight:600;color:#9a3412}summary{cursor:pointer;font-weight:600}@media(max-width:650px){.shot{grid-template-columns:1fr}}</style></head>
 <body><header><h1>Visual shot review</h1><p>Selected image, narration, identity and scene/action screening.</p></header><main>
 <div class="notice"><b>Important:</b> Automated identity and CLIP checks are screening signals, not proof of full visual meaning. Every AI image still requires human review before approval.</div>
-""" + cards.join("
-") + "</main></body></html>";
+""" + cards.join("\n") + "</main></body></html>";
     (OUTPUT / "visual_review_report.html").write_text(page, encoding="utf-8")
 
 
