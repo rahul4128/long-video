@@ -116,6 +116,22 @@ jobs:
           npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
           npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
 
+      - name: Master final audio without changing video frames
+        run: |
+          set -euo pipefail
+          python scripts/master_final_audio.py --input out/final_video.mp4 \
+            --output out/final_video.mastered.mp4 --report out/audio_master_long.json
+          mv -f out/final_video.mastered.mp4 out/final_video.mp4
+          python scripts/master_final_audio.py --input out/final_video_shorts.mp4 \
+            --output out/final_video_shorts.mastered.mp4 --report out/audio_master_shorts.json
+          mv -f out/final_video_shorts.mastered.mp4 out/final_video_shorts.mp4
+
+      - name: Run final audio and visual media QC
+        run: |
+          set -euo pipefail
+          python scripts/validate_final_audio.py
+          python qc.py
+
       - name: Verify rendered files
         run: |
           set -euo pipefail
@@ -135,5 +151,8 @@ jobs:
             out/thumbnail.jpg
             out/thumbnail_shorts_final.jpg
             out/partial_recovery_manifest.json
+            out/audio_master_long.json
+            out/audio_master_shorts.json
+            out/qc_report.json
           if-no-files-found: error
           retention-days: 14
