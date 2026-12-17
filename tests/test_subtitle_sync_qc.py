@@ -55,10 +55,16 @@ class SubtitleSyncTests(unittest.TestCase):
                 encoding="utf-8",
             )
             report = root / "report.json"
-            result = inspect(props, root, "chunk_", report,
-                             transcriber=lambda _: [])
-            self.assertEqual(result["status"], "blocked")
+            with self.assertRaises(SystemExit):
+                inspect(props, root, "chunk_", report,
+                        transcriber=lambda _: [])
+            saved = __import__("json").loads(report.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"], "blocked")
             self.assertTrue(report.is_file())
+
+    def test_normalization_ignores_punctuation_and_spacing(self):
+        from scripts.subtitle_sync_qc import tokens
+        self.assertEqual(tokens("कृष्ण,   सुदामा!"), ["कृष्ण", "सुदामा"])
 
 
 if __name__ == "__main__":
