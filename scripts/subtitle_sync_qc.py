@@ -90,6 +90,8 @@ def compare_scene(expected, caption_words, recognized_words, duration):
         "recognizedWords": len(hypothesis),
         "expectedPreview": reference[:12],
         "recognizedPreview": hypothesis[:12],
+        "expectedTokens": reference,
+        "recognizedTokens": hypothesis,
         "transcriptMatch": round(transcript_score, 3),
         "wer": round(wer, 3),
         "captionTimingValid": valid_timing,
@@ -109,7 +111,7 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
         raise ValueError(f"{props_path}: no scenes to verify")
     if transcriber is None:
         from faster_whisper import WhisperModel
-        model_name = model_name or os.getenv("WHISPER_MODEL", "base")
+        model_name = model_name or os.getenv("WHISPER_MODEL", "small")
         model = WhisperModel(model_name, device="cpu", compute_type="int8")
         def transcriber(path):
             segments, _ = model.transcribe(
