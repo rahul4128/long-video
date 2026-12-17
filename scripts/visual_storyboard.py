@@ -4,6 +4,7 @@
 Does not generate new video, query external APIs or modify selected assets.
 Outputs proof of what frame was actually chosen for each narration beat.
 """
+import html
 import json
 from pathlib import Path
 import subprocess
@@ -129,6 +130,41 @@ def storyboard(format_name, scenes, *, width=288, height=162):
     return len(items)
 
 
+
+def write_review_html(items):
+    """Build a shot-by-shot HTML review page with local image previews."""
+    thumb_dir = OUTPUT / "visual_review_thumbs"
+    thumb_dir.mkdir(parents=True, exist_ok=True)
+    cards = []
+    for index, item in enumerate(items, 1):
+        name = f"{item.get('format', 'story')}_{index:04}.jpg"
+        _thumb(item.get("file"), item.get("type")).save(thumb_dir / name, quality=82)
+        esc = lambda value: html.escape(str(value if value not in (None, "") else "—"))
+        scores = item.get("sceneActionScores") or {}
+        identity = item.get("namedIdentityVerification", "not_checked")
+        action = item.get("sceneActionVerification", "not_checked")
+        flagged = action == "ambiguous_or_mismatch" or identity == "failed_or_incomplete"
+        cards.append(f"""
+        <article class="shot {'flagged' if flagged else ''}">
+          <img src="visual_review_thumbs/{name}" alt="Selected shot preview">
+          <section><h2>{esc(item.get('format'))} · Scene {esc(item.get('scene'))} · Shot {esc(item.get('shot'))} · Beat {esc(item.get('beat'))}</h2>
+          <p><b>Identity:</b> {esc(identity)} · <b>Scene/action:</b> {esc(action)}</p>
+          <p><b>Narration</b><br>{esc(item.get('narration'))}</p>
+          <p><b>Subject / action / setting</b><br>{esc(item.get('subject'))} / {esc(item.get('action'))} / {esc(item.get('setting'))}</p>
+          <p><b>Screening scores</b><br>Expected: {esc(scores.get('expected'))} · Rival: {esc(scores.get('rival'))} · Margin: {esc(scores.get('margin'))}</p>
+          <p><b>Asset:</b> {esc(item.get('file'))} · <b>Source:</b> {esc(item.get('source'))}</p>
+          <details><summary>Visual prompt and selection details</summary><p>{esc(item.get('visualPrompt'))}</p><p><b>Query:</b> {esc(item.get('query'))} · <b>Selection score:</b> {esc(item.get('selectionScore'))}</p></details>
+          <p class="review">Human review required: compare this image with the narration and intended scene.</p></section>
+        </article>""")
+    page = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visual shot review</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f3f4f6;color:#17202a}header{padding:22px 5%;background:#17202a;color:white}main{max-width:1100px;margin:24px auto;padding:0 16px}.notice{background:#fff4d6;padding:14px;margin-bottom:18px}.shot{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:18px;background:white;border:1px solid #ddd;border-radius:10px;padding:14px;margin:14px 0}.shot.flagged{border:2px solid #c2410c}.shot img{width:100%;max-height:260px;object-fit:contain;background:#20242a;border-radius:6px}h2{font-size:18px;margin:0 0 8px}.shot p{margin:8px 0}.review{font-weight:600;color:#9a3412}summary{cursor:pointer;font-weight:600}@media(max-width:650px){.shot{grid-template-columns:1fr}}</style></head>
+<body><header><h1>Visual shot review</h1><p>Selected image, narration, identity and scene/action screening.</p></header><main>
+<div class="notice"><b>Important:</b> Automated identity and CLIP checks are screening signals, not proof of full visual meaning. Every AI image still requires human review before approval.</div>
+""" + cards.join("
+") + "</main></body></html>";
+    (OUTPUT / "visual_review_report.html").write_text(page, encoding="utf-8")
+
+
 def main():
     counts = {}
     for format_name, filename in (("long", "props.json"), ("shorts", "props_shorts.json")):
@@ -189,7 +225,9 @@ def main():
     (OUTPUT / "visual_story_alignment_report.json").write_text(
         json.dumps(alignment, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    write_review_html(all_items)
     print("Shot-by-shot visual review sheets:", counts, flush=True)
+    print(f"Visual review report: {OUTPUT / 'visual_review_report.html'}", flush=True)
     print(f"AI image semantic review required: {len(ai_items)}", flush=True)
 
 
