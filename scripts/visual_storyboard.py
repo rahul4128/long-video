@@ -39,6 +39,19 @@ def _thumb(file, shot_type, width=288, height=162):
         return Image.new("RGB", (width, height), (55, 32, 30))
 
 
+def _named_identity_status(shot):
+    """Expose named-character verification without overstating scene/action proof."""
+    verdict = shot.get("identityVerification")
+    if not isinstance(verdict, dict):
+        return "not_checked"
+    if verdict.get("verified") is True:
+        return "verified"
+    retry = verdict.get("retryVerdict")
+    if verdict.get("retryAccepted") is True and isinstance(retry, dict) and retry.get("verified") is True:
+        return "verified_after_retry"
+    return "failed_or_incomplete"
+
+
 def storyboard(format_name, scenes, *, width=288, height=162):
     scenes = list(scenes or [])
     items = []
@@ -62,6 +75,9 @@ def storyboard(format_name, scenes, *, width=288, height=162):
                 "action": str(beat.get("action") or ""),
                 "setting": str(beat.get("setting") or ""),
                 "visualPrompt": str(shot.get("visualPrompt") or shot.get("prompt") or ""),
+                # Named-identity verification is useful evidence, but does
+                # not prove the complete narrated action or scene semantics.
+                "namedIdentityVerification": _named_identity_status(shot) if is_ai else "not_applicable",
                 "semanticVerification": (
                     "manual_review_required" if is_ai else
                     "metadata_scored_not_visual_proof" if shot.get("scoreBreakdown") else
@@ -121,14 +137,27 @@ def main():
             data = json.loads(p.read_text(encoding="utf-8"))
             all_items.extend({**item, "format": fmt} for item in data)
             ai_items.extend(item for item in data if item.get("semanticVerification") == "manual_review_required")
+    identity_verified_items = [
+        item for item in ai_items
+        if item.get("namedIdentityVerification") in {"verified", "verified_after_retry"}
+    ]
     alignment = {
         "status": "manual_review_required" if ai_items else "metadata_only_not_visual_proof",
         "checkedFormats": [fmt for fmt in ("long", "shorts") if counts.get(fmt)],
         "aiImagesRequireManualReview": len(ai_items),
-        "limitations": "Narration text, prompts, source metadata and CLIP scores do not prove the rendered image depicts the narrated subject/action. AI-generated images remain unverified until a human reviews the contact sheet against the narration ledger.",
+        "aiImagesNamedIdentityVerified": len(identity_verified_items),
+        "aiImagesNamedIdentityUnverified": len(ai_items) - len(identity_verified_items),
+        "limitations": (
+            "Named-identity verification checks only whether declared character identities "
+            "are supported by the image. It does not prove the full narrated action, setting, "
+            "relationships or scene meaning. Narration text, prompts, source metadata and CLIP "
+            "scores are not complete visual proof; AI images still require human review of the "
+            "contact sheet against the narration ledger."
+        ),
         "issues": [
             {"format": item.get("format"), "scene": item.get("scene"), "shot": item.get("shot"),
              "beat": item.get("beat"), "reason": "ai_image_semantics_not_visually_verified",
+             "namedIdentityVerification": item.get("namedIdentityVerification"),
              "narration": item.get("narration"), "subject": item.get("subject"), "file": item.get("file")}
             for item in ai_items
         ],
