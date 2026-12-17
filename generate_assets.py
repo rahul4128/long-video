@@ -4017,6 +4017,7 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
 
             shot["file"] = filename
             shot["source"] = "ai_image"
+            shot["sceneActionVerification"] = replacement_action_verdict
             shot["identityVerification"] = {
                 "initialVerdict": original,
                 "retryVerdict": replacement_verdict,
