@@ -3982,7 +3982,9 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                     "initialVerdict": original,
                 })
                 continue
-            replacement_verdict = verify_named_identity(\n                dest, *texts, entities=declared_entities or None\n            )
+            replacement_verdict = verify_named_identity(
+                dest, *texts, entities=declared_entities or None
+            )
             if not replacement_verdict.get("verified"):
                 report["blocked"].append({
                     "scene": scene_no, "shot": shot_no, "beat": beat_index,
