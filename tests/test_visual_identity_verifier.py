@@ -72,6 +72,25 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         from scripts.visual_identity_verifier import IDENTITY_PROMPTS
         self.assertEqual(set(ENTITY_ALIASES), set(IDENTITY_PROMPTS))
 
+    def test_new_story_entity_uses_dynamic_context_prompts(self):
+        prompts_seen = []
+
+        def scorer(path, prompts):
+            prompts_seen.append(prompts)
+            return [29.0, 17.0, 12.0]
+
+        verdict = verify_named_identity(
+            self.image,
+            "A cinematic scene in an ancient palace",
+            "Shakuni stands beside the royal dice table",
+            entities=["Shakuni"],
+            scorer=scorer,
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["dynamicEntities"], ["Shakuni"])
+        self.assertIn("Shakuni", prompts_seen[0][0])
+        self.assertIn("ancient palace", prompts_seen[0][0])
+
     def test_non_named_scene_does_not_require_identity_model(self):
         verdict = verify_named_identity(self.image, "A peaceful sunrise over a river")
         self.assertTrue(verdict["verified"])
