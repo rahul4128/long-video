@@ -66,6 +66,26 @@ class VisualStoryboardEvidenceTests(unittest.TestCase):
             self.assertEqual(item["sceneActionVerification"], "ambiguous_or_mismatch")
             self.assertEqual(item["sceneActionScores"]["margin"], -7.0)
 
+    def test_html_review_report_escapes_text_and_includes_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            with patch.object(visual_storyboard, "OUTPUT", output):
+                visual_storyboard.write_review_html([{
+                    "format": "long", "scene": 1, "shot": 2, "beat": 2,
+                    "narration": "<script>alert(1)</script>", "subject": "Arjun",
+                    "action": "drawing his bow", "setting": "Kurukshetra",
+                    "source": "ai_image", "file": "missing.jpg", "type": "image",
+                    "namedIdentityVerification": "verified",
+                    "sceneActionVerification": "ambiguous_or_mismatch",
+                    "sceneActionScores": {"expected": 20, "rival": 27, "margin": -7},
+                }])
+                report = (output / "visual_review_report.html").read_text()
+                self.assertIn("Scene 1", report)
+                self.assertIn("ambiguous_or_mismatch", report)
+                self.assertIn("Expected: 20", report)
+                self.assertNotIn("<script>alert(1)</script>", report)
+                self.assertTrue((output / "visual_review_thumbs" / "long_0001.jpg").is_file())
+
     def test_verified_named_identity_is_reported_without_claiming_full_scene_proof(self):
         shot = {"source": "ai_image", "identityVerification": {"verified": True}}
         self.assertEqual(visual_storyboard._named_identity_status(shot), "verified")
