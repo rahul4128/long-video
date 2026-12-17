@@ -47,7 +47,15 @@ class BlackScreenParserTests(unittest.TestCase):
             returncode=0,
             stderr="black_start:12.000 black_end:16.000 black_duration:4.000",
         )
-        with patch("qc.subprocess.run", return_value=fake):
+        normal_luma = SimpleNamespace(
+            returncode=0,
+            stderr=(
+                "lavfi.signalstats.YAVG=80.0\\n"
+                "lavfi.signalstats.YAVG=92.0\\n"
+                "lavfi.signalstats.YAVG=76.0\\n"
+            ),
+        )
+        with patch("qc.subprocess.run", side_effect=[fake, normal_luma]):
             errors, warnings = visual_integrity("unused.mp4", "long video", streams)
         self.assertTrue(any("extended black-screen interval 12.000-16.000s" in e for e in errors))
         self.assertEqual(warnings, [])
