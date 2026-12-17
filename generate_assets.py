@@ -3870,7 +3870,7 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
     search, thumbnails, or the whole pipeline. A replacement is adopted only
     when the same local-image verifier accepts its actual bytes.
     """
-    from scripts.visual_identity_verifier import verify_named_identity
+    from scripts.visual_identity_verifier import verify_named_identity, verify_scene_action
 
     report = {"format": format_name, "checked": 0, "retried": 0,
               "replaced": 0, "blocked": []}
@@ -3926,13 +3926,22 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                 *(requirements.get("entities") or []),
                 *(str(value).strip() for value in declared_entities if str(value).strip()),
             ]))
-            if not entities:
-                continue
             report["checked"] += 1
             original_path = os.path.join("public/images", str(shot.get("file") or ""))
+            action_verdict = verify_scene_action(
+                original_path,
+                subject=beat.get("subject") or shot.get("subject") or "",
+                action=beat.get("action") or "",
+                setting=beat.get("setting") or "",
+                context=" ".join(texts),
+            )
+            shot["sceneActionVerification"] = action_verdict
+            if not entities:
+                continue
             original = verify_named_identity(
                 original_path, *texts, entities=declared_entities or None
             )
+            original["sceneActionVerification"] = action_verdict
             if original.get("verified"):
                 shot["identityVerification"] = original
                 continue
@@ -3982,9 +3991,17 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                     "initialVerdict": original,
                 })
                 continue
+            replacement_action_verdict = verify_scene_action(
+                dest,
+                subject=beat.get("subject") or shot.get("subject") or "",
+                action=beat.get("action") or "",
+                setting=beat.get("setting") or "",
+                context=" ".join(texts),
+            )
             replacement_verdict = verify_named_identity(
                 dest, *texts, entities=declared_entities or None
             )
+            replacement_verdict["sceneActionVerification"] = replacement_action_verdict
             if not replacement_verdict.get("verified"):
                 report["blocked"].append({
                     "scene": scene_no, "shot": shot_no, "beat": beat_index,
