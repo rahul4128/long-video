@@ -34,6 +34,26 @@ jobs:
         with:
           ref: visual-director-v2
 
+      - name: Verify source run is the failed generation run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/source-run.json
+          jq -e '
+            .head_branch == "visual-director-v2" and
+            .name == "Render Devotional Video (Long + Shorts)"
+          ' /tmp/source-run.json >/dev/null || {
+            echo "::error::Source run is not a generation run on visual-director-v2"
+            exit 1
+          }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" > /tmp/source-jobs.json
+          jq -e '.jobs | any(.name == "generate-assets" and .conclusion == "failure")' /tmp/source-jobs.json >/dev/null || {
+            echo "::error::Expected a failed generate-assets job; refusing unrelated recovery input"
+            exit 1
+          }
+
       - name: Download existing partial assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,6 +69,15 @@ jobs:
           test -s out/partial_props_long.json
           test -s out/partial_props_shorts.json
           test -s out/replay_inputs.json
+          # Fail closed before npm/Remotion: missing reports are NOT approval.
+          test -s out/visual_identity_retry_report.json || {
+            echo "::error::Missing visual identity report; partial assets are review-only"
+            exit 1
+          }
+          test -s out/visual_story_alignment_report.json || {
+            echo "::error::Missing visual story-alignment report; partial assets are review-only"
+            exit 1
+          }
           test -d public/images
           test -d public/audio
 
