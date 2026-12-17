@@ -1,0 +1,107 @@
+name: Render Existing Partial Assets (No Generation)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Failed source run containing partial-assets artifact"
+        required: true
+        default: "49979966060"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: partial-assets-render-${{ inputs.source_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  render-existing-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Validate source run
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]{4,20}$ ]] || { echo "::error::Invalid run ID"; exit 1; }
+
+      - name: Checkout recovery code
+        uses: actions/checkout@v4
+        with:
+          ref: visual-director-v2
+
+      - name: Download existing partial assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "partial-assets-$SOURCE_RUN_ID" --dir .
+          test -s out/partial_props_long.json
+          test -s out/partial_props_shorts.json
+          test -s out/replay_inputs.json
+          test -d public/images
+          test -d public/audio
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install render dependencies
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
+
+      - name: Rebuild props from existing assets only
+        run: python scripts/recover_partial_assets.py
+
+      - name: Render Long video (existing media only)
+        run: |
+          npx remotion render DevotionalComposition out/final_video.mp4 \
+            --props=public/props.json --concurrency=2 --codec=h264 --crf=21
+
+      - name: Render Shorts video (existing media only)
+        run: |
+          npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 \
+            --props=public/props_shorts.json --concurrency=2 --codec=h264 --crf=21
+
+      - name: Render thumbnails from existing backgrounds
+        run: |
+          npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
+          npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
+
+      - name: Verify rendered files
+        run: |
+          set -euo pipefail
+          for file in out/final_video.mp4 out/final_video_shorts.mp4 out/thumbnail.jpg out/thumbnail_shorts_final.jpg; do
+            test -s "$file"
+          done
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/final_video.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/final_video_shorts.mp4
+
+      - name: Upload private render-only recovery artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: partial-assets-render-${{ github.run_id }}
+          path: |
+            out/final_video.mp4
+            out/final_video_shorts.mp4
+            out/thumbnail.jpg
+            out/thumbnail_shorts_final.jpg
+            out/partial_recovery_manifest.json
+          if-no-files-found: error
+          retention-days: 14
