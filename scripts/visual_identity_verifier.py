@@ -173,6 +173,54 @@ def _dynamic_entity_prompts(entity, context, other_entities=()):
     ]
 
 
+def verify_scene_action(path, *, subject="", action="", setting="", context="", scorer=None):
+    """Score whether an image supports the beat's visible action and setting.
+
+    This is a conservative CLIP screening signal, not proof of scene meaning.
+    Callers must keep human review for ambiguous or unsupported results.
+    """
+    subject = str(subject or "").strip()
+    action = str(action or "").strip()
+    setting = str(setting or "").strip()
+    context = str(context or "").strip()
+    if not action:
+        return {"required": False, "verified": False, "status": "not_checked",
+                "reason": "no_explicit_visual_action"}
+    scene_parts = [part for part in (subject, action, setting, context) if part]
+    expected = ", ".join(scene_parts)
+    prompts = [
+        f"A clear image showing {expected}.",
+        f"The same subject and setting, but the subject is not {action}.",
+        f"An unrelated image that does not show {action} or the described scene.",
+    ]
+    image_path = Path(path)
+    if not image_path.is_file():
+        return {"required": True, "verified": False, "status": "unavailable",
+                "reason": "image_missing"}
+    try:
+        scores = [float(x) for x in (scorer or _score_image)(str(image_path), prompts)]
+        if len(scores) != len(prompts):
+            raise ValueError("verifier returned an unexpected score count")
+        expected_score, *alternatives = scores
+        rival = max(alternatives)
+        margin = expected_score - rival
+        verified = expected_score >= MIN_SCORE and margin >= MIN_MARGIN
+        return {
+            "required": True, "verified": verified,
+            "status": "model_supported" if verified else "ambiguous_or_mismatch",
+            "reason": "contrastive_scene_action_match" if verified else "scene_action_below_threshold",
+            "expected_score": expected_score,
+            "strongest_rival_score": rival,
+            "margin": margin,
+            "threshold": MIN_SCORE,
+            "minimum_margin": MIN_MARGIN,
+            "method": "open_clip_contrastive",
+        }
+    except Exception as exc:
+        return {"required": True, "verified": False, "status": "unavailable",
+                "reason": "scene_action_verifier_unavailable", "error": str(exc)}
+
+
 def verify_named_identity(path, *texts, entities=None, scorer=None):
     """Verify named visual entities using story-provided names and context.
 
