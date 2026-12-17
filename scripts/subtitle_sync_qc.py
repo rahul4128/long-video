@@ -261,15 +261,17 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
             if isinstance(item, dict) and item.get("file")
         }
 
+    retry_transcriber = None
     if transcriber is None:
         from faster_whisper import WhisperModel
         model_name = model_name or os.getenv("WHISPER_MODEL", "small")
         model = WhisperModel(model_name, device="cpu", compute_type="int8")
 
-        def transcriber(path):
+        def run_asr(path, *, vad_filter, beam_size):
             segments, _ = model.transcribe(
-                str(path), language="hi", beam_size=3,
-                word_timestamps=True, vad_filter=True,
+                str(path), language="hi", beam_size=beam_size,
+                word_timestamps=True, vad_filter=vad_filter,
+                condition_on_previous_text=False,
             )
             output = []
             for segment in segments:
@@ -280,6 +282,14 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
                         "end": float(word.end),
                     })
             return output
+
+        def transcriber(path):
+            return run_asr(path, vad_filter=True, beam_size=3)
+
+        # VAD can discard quiet or tightly connected Hindi speech. Retry weak
+        # scenes without VAD and with a stronger beam before blocking the asset.
+        def retry_transcriber(path):
+            return run_asr(path, vad_filter=False, beam_size=5)
 
     results = []
     for index, scene in enumerate(scenes, 1):
@@ -315,6 +325,28 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
             result = compare_scene(
                 narration, scene.get("words") or [], recognized, duration
             )
+            retry_attempted = False
+            retry_selected = False
+            if retry_transcriber and (
+                not result["ok"] or result["transcriptMatch"] < 0.68
+                or result["captionWordCoverage"] < 0.70
+            ):
+                retry_attempted = True
+                retry_words = retry_transcriber(audio)
+                retry_result = compare_scene(
+                    narration, scene.get("words") or [], retry_words, duration
+                )
+                initial_score = (
+                    result["transcriptMatch"] * 0.6
+                    + result["captionWordCoverage"] * 0.4
+                )
+                retry_score = (
+                    retry_result["transcriptMatch"] * 0.6
+                    + retry_result["captionWordCoverage"] * 0.4
+                )
+                if retry_result["ok"] or retry_score > initial_score:
+                    recognized, result = retry_words, retry_result
+                    retry_selected = True
             corrected_words = result.pop("_correctedWords", None)
             if result["ok"] and corrected_words is not None:
                 scene["words"] = corrected_words
@@ -323,6 +355,8 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
                 "audio": audio_name,
                 "voiceEngine": engine,
                 "audioDurationSeconds": round(duration, 3),
+                "asrRetryAttempted": retry_attempted,
+                "asrRetrySelected": retry_selected,
             })
             results.append(result)
         except Exception as exc:
