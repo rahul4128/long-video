@@ -15,7 +15,46 @@ AUDIO = PUBLIC / "audio"
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
+def validate_identity_gate(identity_report, alignment_report):
+    """Fail closed: partial assets are never renderable without clean visual gates."""
+    if not isinstance(identity_report, dict):
+        raise ValueError("Recovery blocked: visual identity report is missing.")
+    if identity_report.get("status") != "passed":
+        raise ValueError(
+            "Recovery blocked: visual identity report status is not passed "
+            f"({identity_report.get('status')!r})."
+        )
+    for label in ("long", "shorts"):
+        section = identity_report.get(label)
+        if not isinstance(section, dict):
+            raise ValueError(f"Recovery blocked: missing {label} verification details.")
+        blocked = section.get("blocked")
+        if not isinstance(blocked, list):
+            raise ValueError(f"Recovery blocked: {label} blocked-shot list is missing.")
+        if blocked:
+            raise ValueError(
+                f"Recovery blocked: {len(blocked)} {label} shot(s) remain identity-blocked."
+            )
+
+    if not isinstance(alignment_report, dict):
+        raise ValueError("Recovery blocked: visual story-alignment report is missing.")
+    if alignment_report.get("status") == "blocked":
+        raise ValueError("Recovery blocked: visual story-alignment report is blocked.")
+    issues = alignment_report.get("issues")
+    if not isinstance(issues, list) or issues:
+        raise ValueError("Recovery blocked: story-alignment issues are missing or non-empty.")
+    return True
+
+
 def main():
+    # Gate before reading/transforming partial props. The source generation
+    # report is authoritative; reviewOnly props are never an approval signal.
+    identity_path = OUT / "visual_identity_retry_report.json"
+    alignment_path = OUT / "visual_story_alignment_report.json"
+    identity_report = load(identity_path) if identity_path.is_file() else None
+    alignment_report = load(alignment_path) if alignment_path.is_file() else None
+    validate_identity_gate(identity_report, alignment_report)
+
     long_partial = load(OUT / "partial_props_long.json")
     shorts_partial = load(OUT / "partial_props_shorts.json")
     replay = load(OUT / "replay_inputs.json")
