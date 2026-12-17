@@ -752,6 +752,8 @@ jobs:
             out/visual_story_alignment_report.json
             out/visual_search_report.json
             out/visual_storyboard_*.jpg
+            out/visual_review_report.html
+            out/visual_review_thumbs/
             out/visual_storyboard_*.json
             out/partial_props_*.json
             out/spoken_hindi_report.json
@@ -779,6 +781,8 @@ jobs:
             out/visual_story_alignment_report.json
             out/visual_storyboard_*.json
             out/visual_storyboard_*.jpg
+            out/visual_review_report.html
+            out/visual_review_thumbs/
             out/partial_props_*.json
             out/visual_qc_report.json
             out/visual_identity_retry_report.json
@@ -846,6 +850,8 @@ jobs:
             out/visual_story_alignment_report.json
             out/visual_storyboard_*.json
             out/visual_storyboard_*.jpg
+            out/visual_review_report.html
+            out/visual_review_thumbs/
             out/partial_props_*.json
             out/visual_qc_report.json
             out/canva_assets.json
