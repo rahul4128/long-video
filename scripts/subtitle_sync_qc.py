@@ -88,6 +88,8 @@ def compare_scene(expected, caption_words, recognized_words, duration):
     return {
         "expectedWords": len(reference),
         "recognizedWords": len(hypothesis),
+        "expectedPreview": reference[:12],
+        "recognizedPreview": hypothesis[:12],
         "transcriptMatch": round(transcript_score, 3),
         "wer": round(wer, 3),
         "captionTimingValid": valid_timing,
