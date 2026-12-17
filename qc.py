@@ -223,6 +223,8 @@ def visual_integrity(path, label, streams):
                 r"lavfi\.signalstats\.YAVG=([0-9]+(?:\.[0-9]+)?)",
                 dark.stderr,
             )]
+            if not values:
+                warnings.append("dark-frame analysis returned no luma samples")
             run = 0
             start_index = 0
             for index, value in enumerate(values):
