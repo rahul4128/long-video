@@ -164,12 +164,20 @@ def retime_captions(caption_words, recognized_words, matched_pairs, duration):
             corrected[index]["end"] = round(cursor + span, 3)
             cursor += span
 
-    # Clamp tiny ASR overlap caused by word-boundary rounding. A zero-length
-    # word remains invalid and blocks the render.
+    # Whisper can emit overlapping or near-zero word intervals, especially
+    # around short Hindi particles. Preserve chronological order and guarantee
+    # a small readable interval without allowing the final word past the clip.
     previous_end = 0.0
-    for word in corrected:
-        start = max(float(word["start"]), previous_end)
-        end = max(float(word["end"]), start)
+    minimum_span = 0.025
+    for index, word in enumerate(corrected):
+        start = max(0.0, float(word["start"]), previous_end)
+        end = max(float(word["end"]), start + minimum_span)
+        if end > duration:
+            end = duration
+            start = min(start, max(0.0, end - minimum_span))
+        if start < previous_end:
+            start = previous_end
+            end = max(end, start + minimum_span)
         word["start"], word["end"] = round(start, 3), round(end, 3)
         previous_end = end
 
