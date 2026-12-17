@@ -144,3 +144,53 @@ def fetch_internet_archive_video(query, dest_path, target_keywords=None):
     except Exception as exc:
         print(f"Internet Archive retrieval notice: {exc}", flush=True)
     return False
+
+
+def discover_youtube_creative_commons(query, max_results=5):
+    """Discover YouTube CC-licensed videos for review; never download them.
+
+    YouTube Data API v3 enforces videoLicense=creativeCommon. A result is a
+    discovery lead only: verify the creator's licence/attribution before reuse.
+    """
+    api_key = os.getenv("YOUTUBE_API_KEY", "").strip()
+    if not api_key or not query:
+        return []
+    try:
+        response = requests.get(
+            "https://www.googleapis.com/youtube/v3/search",
+            params={
+                "part": "snippet",
+                "type": "video",
+                "q": str(query)[:180],
+                "videoLicense": "creativeCommon",
+                "maxResults": max(1, min(int(max_results), 10)),
+                "order": "relevance",
+                "safeSearch": "strict",
+                "key": api_key,
+            },
+            headers={"User-Agent": USER_AGENT},
+            timeout=15,
+        )
+        response.raise_for_status()
+        items = response.json().get("items", [])
+        results = []
+        for item in items:
+            video_id = (item.get("id") or {}).get("videoId")
+            snippet = item.get("snippet") or {}
+            if not video_id:
+                continue
+            results.append({
+                "source": "youtube",
+                "video_id": video_id,
+                "title": snippet.get("title", ""),
+                "channel": snippet.get("channelTitle", ""),
+                "published_at": snippet.get("publishedAt", ""),
+                "page_url": f"https://www.youtube.com/watch?v={video_id}",
+                "license_filter": "creativeCommon",
+                "downloaded": False,
+                "reuse_allowed": "verify_on_video_page",
+            })
+        return results
+    except Exception as exc:
+        print(f"YouTube CC discovery notice: {exc}", flush=True)
+        return []
