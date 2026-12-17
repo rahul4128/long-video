@@ -15,7 +15,13 @@ from pathlib import Path
 
 def normalize(text):
     text = unicodedata.normalize("NFKC", str(text or "")).lower()
-    text = re.sub(r"[\W_]+", "", text, flags=re.UNICODE)
+    # Python regex \w excludes Unicode combining marks (Mn/Mc/Me), which
+    # are essential in Devanagari. Preserve letters, digits, and all marks;
+    # discard punctuation, symbols, and whitespace.
+    text = "".join(
+        char for char in text
+        if char.isalnum() or unicodedata.category(char).startswith("M")
+    )
     return text
 
 
