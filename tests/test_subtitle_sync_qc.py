@@ -50,6 +50,26 @@ class SubtitleSyncTests(unittest.TestCase):
         self.assertAlmostEqual(corrected[-1]["end"], 1.78)
         self.assertTrue(result["timingCorrectionApplied"])
 
+    def test_repairs_overlapping_asr_word_boundaries(self):
+        expected = "कृष्ण सुदामा से मिले"
+        captions = [
+            {"word": word, "start": i * 0.3, "end": i * 0.3 + 0.2}
+            for i, word in enumerate(expected.split())
+        ]
+        recognized = [
+            {"word": "कृष्ण", "start": 0.10, "end": 0.42},
+            {"word": "सुदामा", "start": 0.40, "end": 0.40},
+            {"word": "से", "start": 0.41, "end": 0.60},
+            {"word": "मिले", "start": 0.59, "end": 0.80},
+        ]
+        result = compare_scene(expected, captions, recognized, 1.0)
+        self.assertTrue(result["ok"])
+        corrected = result["_correctedWords"]
+        for word in corrected:
+            self.assertGreater(word["end"], word["start"])
+        for left, right in zip(corrected, corrected[1:]):
+            self.assertGreaterEqual(right["start"], left["end"])
+
     def test_accepts_common_hindi_asr_spelling_variants(self):
         expected = "सुदामा के मन में गहरा द्वंद्व"
         captions = [
