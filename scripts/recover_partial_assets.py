@@ -33,7 +33,7 @@ def validate_identity_gate(identity_report, alignment_report):
             raise ValueError(f"Recovery blocked: {label} blocked-shot list is missing.")
         if blocked:
             raise ValueError(
-                f"Recovery blocked: {len(blocked)} {label} shot(s) remain identity-blocked."
+                f"Recovery blocked: {len(blocked)} blocked shot(s) remain identity-blocked in {label}."
             )
 
     if not isinstance(alignment_report, dict):
