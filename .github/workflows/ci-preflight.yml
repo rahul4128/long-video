@@ -71,7 +71,7 @@ jobs:
             test_render_style_feedback.py test_editing_style_engine.py \
             test_recover_long_narration.py test_recovery_preflight.py test_recover_partial_assets_gate.py \
             test_verified_edit_skills.py test_color_continuity.py \
-            test_master_final_audio.py test_validate_final_audio.py test_content_qc.py test_qc_duration.py test_media_qc.py; do
+            test_master_final_audio.py test_validate_final_audio.py test_content_qc.py test_qc_duration.py test_media_qc.py test_subtitle_sync_qc.py; do
             python -m unittest discover -s tests -p "$file" -v
           done
 
