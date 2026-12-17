@@ -24,6 +24,7 @@ from visual_matcher import extract_visual_requirements, candidate_is_accurate
 from content_qc import validate_payload, fact_check_items
 from visual_qc import assess_sequence, prioritized_repair_tasks
 from scripts.visual_evidence import detect_instructional_category, is_generic_stock_query
+from scripts.online_visual_sources import fetch_internet_archive_video, normalize_license
 from scripts.visual_relevance_gate import strong_stock_match, named_deity_requires_verified_footage
 from scripts.image_framing import framing_issue, preserve_full_subject, video_framing_issue
 from scripts.canva_image_provider import CanvaImageError, generate_canva_image
@@ -533,7 +534,7 @@ def fetch_wikimedia_video(query: str, dest_path: str, target_keywords: set = Non
         search_url = (
             "https://commons.wikimedia.org/w/api.php?action=query&format=json"
             f"&generator=search&gsrsearch={clean_q}&gsrnamespace=6&gsrlimit=8"
-            "&prop=imageinfo&iiprop=url%7Cmime%7Csize"
+            "&prop=imageinfo&iiprop=url%7Cmime%7Csize%7Cextmetadata"
         )
         # Wikimedia's API etiquette asks for a descriptive User-Agent - not
         # a key, just identifying info in case they ever need to reach out.
@@ -549,9 +550,13 @@ def fetch_wikimedia_video(query: str, dest_path: str, target_keywords: set = Non
                 continue
             mime = infos[0].get("mime", "")
             file_url = infos[0].get("url")
-            if not file_url or not mime.startswith("video/"):
+            ext = infos[0].get("extmetadata") or {}
+            license_raw = (ext.get("LicenseShortName") or {}).get("value") or (ext.get("License") or {}).get("value")
+            license_name = normalize_license(license_raw)
+            # Reject unknown, NC, ND and all-rights-reserved material.
+            if not file_url or not mime.startswith("video/") or not license_name:
                 continue
-            candidates.append((page.get("title", ""), file_url))
+            candidates.append((page.get("title", ""), file_url, license_name, ext))
         if not candidates:
             return False
 
@@ -561,7 +566,7 @@ def fetch_wikimedia_video(query: str, dest_path: str, target_keywords: set = Non
         # one if a download/transcode fails, instead of only ever trying
         # whichever page the search API happened to rank first.
         best_idx, best_score, scorable = _best_scoring_index(
-            [title for title, _ in candidates], target_keywords
+            [title for title, _, _, _ in candidates], target_keywords
         )
         if scorable and best_score <= 0:
             return False
@@ -579,7 +584,7 @@ def fetch_wikimedia_video(query: str, dest_path: str, target_keywords: set = Non
                 return score
             ordered = sorted(candidates, key=_sort_key, reverse=True)
 
-        for _title, file_url in ordered:
+        for _title, file_url, license_name, extmetadata in ordered:
             v_res = requests.get(file_url, headers=wiki_headers, timeout=45)
             if v_res.status_code == 200 and len(v_res.content) > 100000:
                 with open(raw_path, "wb") as f:
@@ -598,6 +603,29 @@ def fetch_wikimedia_video(query: str, dest_path: str, target_keywords: set = Non
                 )
                 if convert.returncode == 0 and os.path.exists(dest_path) and os.path.getsize(dest_path) > 50000:
                     record_clip_usage("wikimedia", _title)
+                    try:
+                        manifest_path = os.getenv("VISUAL_SOURCE_MANIFEST", "out/visual_source_manifest.json")
+                        os.makedirs(os.path.dirname(manifest_path) or ".", exist_ok=True)
+                        try:
+                            with open(manifest_path, encoding="utf-8") as mf:
+                                manifest = json.load(mf)
+                            if not isinstance(manifest, list):
+                                manifest = []
+                        except (OSError, ValueError):
+                            manifest = []
+                        manifest.append({
+                            "source": "wikimedia_commons", "title": _title,
+                            "page_url": "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(_title.replace(" ", "_")),
+                            "media_url": file_url, "license": license_name,
+                            "creator": (extmetadata.get("Artist") or {}).get("value", ""),
+                            "attribution": (extmetadata.get("Attribution") or {}).get("value", ""),
+                            "reuse_allowed": True, "derivative_allowed": True,
+                            "file": os.path.basename(dest_path),
+                        })
+                        with open(manifest_path, "w", encoding="utf-8") as mf:
+                            json.dump(manifest, mf, ensure_ascii=False, indent=2)
+                    except Exception as manifest_error:
+                        print(f"Visual source manifest notice: {manifest_error}", flush=True)
                     return True
             if os.path.exists(raw_path):
                 os.remove(raw_path)
@@ -804,7 +832,16 @@ def fetch_multi_source_video(query: str, dest_path: str, orientation: str = "lan
         target_keywords = _extract_keywords(candidate, prompt_text)
         target_keywords.requirements = requirements
         target_keywords.prompt = f"{prompt_text or candidate}".strip()
-        # 1. Try Pexels only when its URL metadata can prove the strict entity.
+        # 1. Search Internet Archive first: documentary/cultural footage can be
+        # more relevant to Indian devotional stories than generic stock.
+        # The adapter downloads only items with explicit reusable rights.
+        if fetch_internet_archive_video(candidate, dest_path, target_keywords):
+            if match_meta is not None:
+                match_meta.update({"matched_query": candidate, "source": "internet_archive",
+                                   "license_verified": True})
+            print(f"  Rights-verified Internet Archive video fetched ('{candidate}')", flush=True)
+            return True
+        # 2. Try Pexels only when its URL metadata can prove the strict entity.
         if fetch_pexels_video(candidate, dest_path, orientation, target_keywords):
             if match_meta is not None:
                 match_meta.update({"matched_query": candidate, "source": "pexels"})
