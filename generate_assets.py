@@ -3902,39 +3902,64 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                 str(shot.get("visualPrompt") or shot.get("prompt") or ""),
             )
             requirements = extract_visual_requirements(*texts)
-            entities = requirements.get("entities") or []
+            # Prefer beat/shot-level entity declarations. The subject field is
+            # the director's per-beat contract and supports names not present
+            # in the legacy ENTITY_ALIASES catalogue.
+            declared_entities = (
+                beat.get("visualEntities")
+                or beat.get("visual_entities")
+                or shot.get("visualEntities")
+                or shot.get("visual_entities")
+                or []
+            )
+            if isinstance(declared_entities, str):
+                declared_entities = [declared_entities]
+            if not declared_entities:
+                subject = beat.get("subject") or shot.get("subject")
+                generic_subjects = {
+                    "person", "people", "warrior", "man", "woman", "child",
+                    "crowd", "soldier", "soldiers", "unknown", "narrative moment",
+                }
+                if subject and str(subject).strip().casefold() not in generic_subjects:
+                    declared_entities = [str(subject).strip()]
+            entities = list(dict.fromkeys([
+                *(requirements.get("entities") or []),
+                *(str(value).strip() for value in declared_entities if str(value).strip()),
+            ]))
             if not entities:
                 continue
             report["checked"] += 1
             original_path = os.path.join("public/images", str(shot.get("file") or ""))
-            original = verify_named_identity(original_path, *texts)
+            original = verify_named_identity(
+                original_path, *texts, entities=declared_entities or None
+            )
             if original.get("verified"):
                 shot["identityVerification"] = original
                 continue
 
-            unsupported = sorted(set(entities) - entities_supported)
-            if unsupported:
-                report["blocked"].append({
-                    "scene": scene_no, "shot": shot_no, "beat": beat_index,
-                    "reason": "unsupported_named_identity", "entities": unsupported,
-                    "initialVerdict": original,
-                })
-                continue
-
             report["retried"] += 1
-            identity_lock = "; ".join(identity_names[name] for name in entities)
-            identity_exclusions = "; ".join(exclusions[name] for name in entities)
+            identity_lock = "; ".join(
+                identity_names.get(name, f"{name} (use the approved story's visual description)")
+                for name in entities
+            )
+            identity_exclusions = "; ".join(
+                exclusions.get(
+                    name,
+                    f"Do not replace {name} with another named character, creature, place or object."
+                )
+                for name in entities
+            )
             narration = " ".join(text for text in texts if text).strip()
             retry_prompt = (
                 f"RETRY {format_name} scene {scene_no} beat {beat_index}. "
-                f"Exact required visible identities: {identity_lock}. "
-                f"Scene action must match this narration: {narration}. "
-                f"Identity constraints: {identity_exclusions}. "
-                "Show the correct named subject clearly and prominently. "
-                "Do not substitute any other religious figure, statue, monk, "
-                "meditator, or generic person. Culturally accurate Indian "
-                "devotional cinematic artwork, one coherent scene, no collage, "
-                "no text, faithful face and iconography. "
+                f"Exact required visible story entities: {identity_lock}. "
+                f"Recreate the scene described by the approved narration and visual prompt: {narration}. "
+                f"Entity constraints: {identity_exclusions}. "
+                "Preserve the story's own setting, time period, culture, character appearance, "
+                "props and action. Show each required entity clearly when it belongs in this beat. "
+                "Do not substitute a different named character, creature, location or object. "
+                "Use the visual style requested by the original scene prompt; one coherent scene, "
+                "no collage, no text, no unrelated stock imagery. "
                 f"Unique regeneration attempt {report['retried']}."
             )
             ext = "jpg"
@@ -3957,7 +3982,7 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                     "initialVerdict": original,
                 })
                 continue
-            replacement_verdict = verify_named_identity(dest, *texts)
+            replacement_verdict = verify_named_identity(\n                dest, *texts, entities=declared_entities or None\n            )
             if not replacement_verdict.get("verified"):
                 report["blocked"].append({
                     "scene": scene_no, "shot": shot_no, "beat": beat_index,
