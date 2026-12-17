@@ -1,6 +1,6 @@
 {
   "account": "oflifepart31",
-  "generatedAt": "2026-10-28T06:57:19.191813+00:00",
+  "generatedAt": "2026-12-17T05:19:11.877527+00:00",
   "matchedVideos": [],
   "rejected": [
     {
@@ -14,7 +14,7 @@
       "githubRunId": "38510397633"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "long",
       "githubRunId": "39049259713"
     },
@@ -24,32 +24,32 @@
       "githubRunId": "39049259713"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "long",
       "githubRunId": "39094121098"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "shorts",
       "githubRunId": "39094121098"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "long",
       "githubRunId": "39185514833"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "shorts",
       "githubRunId": "39185514833"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "long",
       "githubRunId": "39382937625"
     },
     {
-      "reason": "missing_or_duplicate_video_metrics",
+      "reason": "not_mature_or_predates_render",
       "format": "shorts",
       "githubRunId": "39382937625"
     },
@@ -114,14 +114,34 @@
       "githubRunId": "40454299810"
     },
     {
-      "reason": "ambiguous_or_unpublished_title",
+      "reason": "not_mature_or_predates_render",
       "format": "long",
       "githubRunId": "40633600641"
     },
     {
-      "reason": "ambiguous_or_unpublished_title",
+      "reason": "not_mature_or_predates_render",
       "format": "shorts",
       "githubRunId": "40633600641"
+    },
+    {
+      "reason": "ambiguous_or_unpublished_title",
+      "format": "long",
+      "githubRunId": "41412456454"
+    },
+    {
+      "reason": "ambiguous_or_unpublished_title",
+      "format": "shorts",
+      "githubRunId": "41412456454"
+    },
+    {
+      "reason": "missing_or_duplicate_video_metrics",
+      "format": "long",
+      "githubRunId": "41609499683"
+    },
+    {
+      "reason": "missing_or_duplicate_video_metrics",
+      "format": "shorts",
+      "githubRunId": "41609499683"
     }
   ],
   "eligibleGroups": 0,
