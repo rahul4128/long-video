@@ -24,7 +24,7 @@ from visual_matcher import extract_visual_requirements, candidate_is_accurate
 from content_qc import validate_payload, fact_check_items
 from visual_qc import assess_sequence, prioritized_repair_tasks
 from scripts.visual_evidence import detect_instructional_category, is_generic_stock_query
-from scripts.online_visual_sources import fetch_internet_archive_video, normalize_license
+from scripts.online_visual_sources import fetch_internet_archive_video, normalize_license, discover_youtube_creative_commons
 from scripts.visual_relevance_gate import strong_stock_match, named_deity_requires_verified_footage
 from scripts.image_framing import framing_issue, preserve_full_subject, video_framing_issue
 from scripts.canva_image_provider import CanvaImageError, generate_canva_image
@@ -797,6 +797,31 @@ def build_query_candidates(primary_query: str, prompt_text: str = "") -> list:
 
     return candidates
 
+_YOUTUBE_DISCOVERY_QUERIES = set()
+
+def _record_youtube_discovery(query: str) -> None:
+    """Save CC-filtered YouTube discovery links for human review only."""
+    query = str(query or "").strip()
+    if not query or query in _YOUTUBE_DISCOVERY_QUERIES or not os.getenv("YOUTUBE_API_KEY"):
+        return
+    _YOUTUBE_DISCOVERY_QUERIES.add(query)
+    results = discover_youtube_creative_commons(query, max_results=5)
+    if not results:
+        return
+    path = "out/youtube_cc_discovery.json"
+    try:
+        existing = json.load(open(path, encoding="utf-8")) if os.path.isfile(path) else []
+        if not isinstance(existing, list):
+            existing = []
+    except Exception:
+        existing = []
+    known = {item.get("video_id") for item in existing if isinstance(item, dict)}
+    existing.extend(item for item in results if item.get("video_id") not in known)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(existing, handle, ensure_ascii=False, indent=2)
+    print(f"  🔎 YouTube CC discovery: {len(results)} review link(s) for '{query[:70]}' (not downloaded).", flush=True)
+
+
 def fetch_multi_source_video(query: str, dest_path: str, orientation: str = "landscape",
                              prompt_text: str = "", candidate_queries: list = None,
                              match_meta: dict = None) -> bool:
@@ -831,6 +856,9 @@ def fetch_multi_source_video(query: str, dest_path: str, orientation: str = "lan
     for candidate in candidates:
         target_keywords = _extract_keywords(candidate, prompt_text)
         target_keywords.requirements = requirements
+        # YouTube is discovery-only: use its official CC filter, save links
+        # for review, and never scrape/download creator uploads.
+        _record_youtube_discovery(candidate)
         target_keywords.prompt = f"{prompt_text or candidate}".strip()
         # 1. Search Internet Archive first: documentary/cultural footage can be
         # more relevant to Indian devotional stories than generic stock.
