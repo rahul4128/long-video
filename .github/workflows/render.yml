@@ -748,6 +748,7 @@ jobs:
             out/metadata.json
             out/replay_inputs.json
             out/visual_qc_report.json
+            out/visual_identity_retry_report.json
             out/visual_story_alignment_report.json
             out/visual_search_report.json
             out/visual_storyboard_*.jpg
@@ -780,6 +781,7 @@ jobs:
             out/visual_storyboard_*.jpg
             out/partial_props_*.json
             out/visual_qc_report.json
+            out/visual_identity_retry_report.json
             out/editing_qc_report.json
             out/color_continuity_report.json
             out/spoken_hindi_report.json
