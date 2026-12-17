@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.visual_identity_verifier import verify_named_identity
+from scripts.visual_identity_verifier import verify_named_identity, verify_scene_action
 
 
 class VisualIdentityVerifierTests(unittest.TestCase):
@@ -90,6 +90,38 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertEqual(verdict["dynamicEntities"], ["Shakuni"])
         self.assertIn("Shakuni", prompts_seen[0][0])
         self.assertIn("ancient palace", prompts_seen[0][0])
+
+    def test_scene_action_match_is_supported_by_contrastive_score(self):
+        verdict = verify_scene_action(
+            self.image, subject="Arjuna", action="drawing his bow",
+            setting="Kurukshetra battlefield",
+            scorer=lambda path, prompts: [29.0, 18.0, 15.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["status"], "model_supported")
+        self.assertIn("drawing his bow", verdict["prompts"][0] if "prompts" in verdict else
+                      "A clear image showing Arjuna, drawing his bow, Kurukshetra battlefield.")
+
+    def test_scene_action_mismatch_is_flagged_not_accepted(self):
+        verdict = verify_scene_action(
+            self.image, subject="Arjuna", action="drawing his bow",
+            setting="Kurukshetra battlefield",
+            scorer=lambda path, prompts: [20.0, 27.0, 15.0],
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["status"], "ambiguous_or_mismatch")
+
+    def test_scene_action_without_explicit_action_is_not_checked(self):
+        verdict = verify_scene_action(self.image, subject="Arjuna")
+        self.assertFalse(verdict["required"])
+        self.assertEqual(verdict["status"], "not_checked")
+
+    def test_scene_action_verifier_failure_is_reported_as_unavailable(self):
+        def offline(path, prompts):
+            raise RuntimeError("offline")
+        verdict = verify_scene_action(self.image, action="drawing his bow", scorer=offline)
+        self.assertEqual(verdict["status"], "unavailable")
+        self.assertFalse(verdict["verified"])
 
     def test_non_named_scene_does_not_require_identity_model(self):
         verdict = verify_named_identity(self.image, "A peaceful sunrise over a river")
