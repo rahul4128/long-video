@@ -78,6 +78,17 @@ def storyboard(format_name, scenes, *, width=288, height=162):
                 # Named-identity verification is useful evidence, but does
                 # not prove the complete narrated action or scene semantics.
                 "namedIdentityVerification": _named_identity_status(shot) if is_ai else "not_applicable",
+                "sceneActionVerification": (
+                    (shot.get("sceneActionVerification") or {}).get("status", "not_checked")
+                    if is_ai else "not_applicable"
+                ),
+                "sceneActionScores": (
+                    {
+                        "expected": (shot.get("sceneActionVerification") or {}).get("expected_score"),
+                        "rival": (shot.get("sceneActionVerification") or {}).get("strongest_rival_score"),
+                        "margin": (shot.get("sceneActionVerification") or {}).get("margin"),
+                    } if is_ai and isinstance(shot.get("sceneActionVerification"), dict) else None
+                ),
                 "semanticVerification": (
                     "manual_review_required" if is_ai else
                     "metadata_scored_not_visual_proof" if shot.get("scoreBreakdown") else
@@ -141,12 +152,23 @@ def main():
         item for item in ai_items
         if item.get("namedIdentityVerification") in {"verified", "verified_after_retry"}
     ]
+    action_supported_items = [
+        item for item in ai_items
+        if item.get("sceneActionVerification") == "model_supported"
+    ]
+    action_flagged_items = [
+        item for item in ai_items
+        if item.get("sceneActionVerification") == "ambiguous_or_mismatch"
+    ]
     alignment = {
         "status": "manual_review_required" if ai_items else "metadata_only_not_visual_proof",
         "checkedFormats": [fmt for fmt in ("long", "shorts") if counts.get(fmt)],
         "aiImagesRequireManualReview": len(ai_items),
         "aiImagesNamedIdentityVerified": len(identity_verified_items),
         "aiImagesNamedIdentityUnverified": len(ai_items) - len(identity_verified_items),
+        "aiImagesSceneActionModelSupported": len(action_supported_items),
+        "aiImagesSceneActionFlagged": len(action_flagged_items),
+        "aiImagesSceneActionNotCheckedOrUnavailable": len(ai_items) - len(action_supported_items) - len(action_flagged_items),
         "limitations": (
             "Named-identity verification checks only whether declared character identities "
             "are supported by the image. It does not prove the full narrated action, setting, "
@@ -158,6 +180,8 @@ def main():
             {"format": item.get("format"), "scene": item.get("scene"), "shot": item.get("shot"),
              "beat": item.get("beat"), "reason": "ai_image_semantics_not_visually_verified",
              "namedIdentityVerification": item.get("namedIdentityVerification"),
+             "sceneActionVerification": item.get("sceneActionVerification"),
+             "sceneActionScores": item.get("sceneActionScores"),
              "narration": item.get("narration"), "subject": item.get("subject"), "file": item.get("file")}
             for item in ai_items
         ],
