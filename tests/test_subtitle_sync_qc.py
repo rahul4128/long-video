@@ -24,7 +24,49 @@ class SubtitleSyncTests(unittest.TestCase):
         ]
         result = compare_scene(expected, captions, recognized, 2.0)
         self.assertTrue(result["ok"])
-        self.assertLessEqual(result["meanCaptionDriftSeconds"], 0.1)
+        self.assertLessEqual(result["meanCaptionDriftBeforeCorrectionSeconds"], 0.1)
+
+
+    def test_corrects_estimated_caption_timings_to_asr_word_boundaries(self):
+        expected = "राधा कृष्ण से मिलने आई"
+        captions = [
+            {"word": "राधा", "start": 0.0, "end": 0.3},
+            {"word": "कृष्ण", "start": 0.3, "end": 0.7},
+            {"word": "से", "start": 0.7, "end": 0.85},
+            {"word": "मिलने", "start": 0.85, "end": 1.4},
+            {"word": "आई", "start": 1.4, "end": 1.8},
+        ]
+        recognized = [
+            {"word": "राधा", "start": 0.12, "end": 0.38},
+            {"word": "कृष्ण", "start": 0.52, "end": 0.81},
+            {"word": "से", "start": 0.90, "end": 1.02},
+            {"word": "मिलने", "start": 1.10, "end": 1.42},
+            {"word": "आई", "start": 1.52, "end": 1.78},
+        ]
+        result = compare_scene(expected, captions, recognized, 2.0)
+        self.assertTrue(result["ok"])
+        corrected = result["_correctedWords"]
+        self.assertAlmostEqual(corrected[0]["start"], 0.12)
+        self.assertAlmostEqual(corrected[-1]["end"], 1.78)
+        self.assertTrue(result["timingCorrectionApplied"])
+
+    def test_accepts_common_hindi_asr_spelling_variants(self):
+        expected = "सुदामा के मन में गहरा द्वंद्व"
+        captions = [
+            {"word": word, "start": i * 0.3, "end": i * 0.3 + 0.2}
+            for i, word in enumerate(expected.split())
+        ]
+        recognized = [
+            {"word": "सुदामा", "start": 0.1, "end": 0.3},
+            {"word": "के", "start": 0.4, "end": 0.5},
+            {"word": "मन", "start": 0.6, "end": 0.8},
+            {"word": "में", "start": 0.9, "end": 1.1},
+            {"word": "गेह्रा", "start": 1.2, "end": 1.4},
+            {"word": "द्वंद", "start": 1.5, "end": 1.7},
+        ]
+        result = compare_scene(expected, captions, recognized, 2.0)
+        self.assertTrue(result["ok"])
+        self.assertGreaterEqual(result["captionWordCoverage"], 0.65)
 
     def test_blocks_wrong_narration(self):
         result = compare_scene(
