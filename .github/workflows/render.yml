@@ -422,8 +422,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Python dependencies for final audio mastering and QC
-        run: pip install -r requirements.txt
+      - name: Install Python dependencies for final audio mastering, QC, and local ASR
+        run: |
+          pip install -r requirements.txt
+          pip install 'faster-whisper>=1.1,<2'
 
       - name: Validate cached story and repair short narration before rendering
         env:
@@ -519,6 +521,12 @@ jobs:
       - name: Validate both mastered audio tracks
         run: python scripts/validate_final_audio.py
 
+      - name: Verify Long narration against actual speech and subtitle timings
+        run: python scripts/subtitle_sync_qc.py --props public/props.json --prefix chunk_ --report out/subtitle_sync_long.json
+
+      - name: Verify Shorts narration against actual speech and subtitle timings
+        run: python scripts/subtitle_sync_qc.py --props public/props_shorts.json --prefix shorts_chunk_ --report out/subtitle_sync_shorts.json
+
       - name: Run final media QC
         run: python qc.py
 
@@ -533,6 +541,8 @@ jobs:
             out/thumbnail_shorts_final.jpg
             out/audio_master_long.json
             out/audio_master_shorts.json
+            out/subtitle_sync_long.json
+            out/subtitle_sync_shorts.json
             out/qc_report.json
           if-no-files-found: error
           retention-days: 14
