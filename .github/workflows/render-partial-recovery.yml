@@ -40,8 +40,12 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
         run: |
           set -euo pipefail
+          mkdir -p /tmp/partial-assets-source
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name "partial-assets-$SOURCE_RUN_ID" --dir .
+            --name "partial-assets-$SOURCE_RUN_ID" --dir /tmp/partial-assets-source
+          # Extract away from the checkout: the repository already contains some
+          # public/audio files, and gh refuses to overwrite colliding paths.
+          cp -a /tmp/partial-assets-source/. .
           test -s out/partial_props_long.json
           test -s out/partial_props_shorts.json
           test -s out/replay_inputs.json
