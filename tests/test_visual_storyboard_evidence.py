@@ -39,6 +39,33 @@ class VisualStoryboardEvidenceTests(unittest.TestCase):
             self.assertEqual(item["subject"], "Krishna and Arjuna")
             self.assertEqual(item["action"], "Krishna explaining")
 
+    def test_scene_action_status_is_exposed_in_storyboard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            media = root / "images"
+            output = root / "out"
+            media.mkdir()
+            output.mkdir()
+            (media / "ai.jpg").write_bytes(b"test")
+            with patch.object(visual_storyboard, "ROOT_MEDIA", media), \
+                 patch.object(visual_storyboard, "OUTPUT", output):
+                visual_storyboard.storyboard("long", [{
+                    "visualBeats": [{"beatIndex": 1, "action": "drawing his bow"}],
+                    "shots": [{
+                        "beatIndex": 1, "source": "ai_image", "file": "ai.jpg",
+                        "type": "image",
+                        "sceneActionVerification": {
+                            "status": "ambiguous_or_mismatch",
+                            "expected_score": 20.0,
+                            "strongest_rival_score": 27.0,
+                            "margin": -7.0,
+                        },
+                    }],
+                }])
+                item = json.loads((output / "visual_storyboard_long.json").read_text())[0]
+            self.assertEqual(item["sceneActionVerification"], "ambiguous_or_mismatch")
+            self.assertEqual(item["sceneActionScores"]["margin"], -7.0)
+
     def test_verified_named_identity_is_reported_without_claiming_full_scene_proof(self):
         shot = {"source": "ai_image", "identityVerification": {"verified": True}}
         self.assertEqual(visual_storyboard._named_identity_status(shot), "verified")
