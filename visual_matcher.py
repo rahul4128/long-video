@@ -27,7 +27,7 @@ ENTITY_ALIASES: Dict[str, Set[str]] = {
     "saraswati": {"saraswati", "सरस्वती", "sharada", "शारदा"},
     "durga": {"durga", "दुर्गा", "ambe", "अंबे", "chamunda", "चामुंडा"},
     "kartikeya": {"kartikeya", "कार्तिकेय", "murugan", "मुरुगन", "skanda", "स्कंद"},
-    "arjuna": {"arjuna", "अर्जुन", "dhananjaya", "धनंजय"},
+    "arjuna": {"arjuna", "arjun", "अर्जुन", "dhananjaya", "धनंजय"},
     "karna": {"karna", "कर्ण", "radheya", "राधेय"},
     "draupadi": {"draupadi", "द्रौपदी", "panchali", "पांचाली"},
     "bhishma": {"bhishma", "भीष्म", "devavrata", "देवव्रत"},
