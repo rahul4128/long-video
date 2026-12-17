@@ -62,11 +62,12 @@ jobs:
 
       - name: Verify Long narration and subtitle timing against real speech
         run: |
-          python scripts/subtitle_sync_qc.py --props public/props.json --prefix chunk_ --report out/subtitle_sync_long.json --model small
+          python scripts/subtitle_sync_qc.py --props public/props.json --prefix chunk_ --report out/subtitle_sync_long.json --model small --voice-report out/voice_episode_report.json --corrected-props public/props.json
 
       - name: Verify Shorts narration and subtitle timing against real speech
+        if: always()
         run: |
-          python scripts/subtitle_sync_qc.py --props public/props_shorts.json --prefix shorts_chunk_ --report out/subtitle_sync_shorts.json --model small
+          python scripts/subtitle_sync_qc.py --props public/props_shorts.json --prefix shorts_chunk_ --report out/subtitle_sync_shorts.json --model small --voice-report out/voice_episode_report.json --corrected-props public/props_shorts.json
 
       - name: Upload smoke-test reports
         if: always()
