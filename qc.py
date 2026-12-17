@@ -178,7 +178,7 @@ def check_duration(p, path, duration):
 
 
 def visual_integrity(path, label, streams):
-    """Check dimensions and extended black screens; brief fades are allowed."""
+    """Check dimensions, black screens, and persistently near-black frames."""
     errors, warnings = [], []
     video = next((x for x in streams if x.get("codec_type") == "video"), {})
     w, h = int(video.get("width") or 0), int(video.get("height") or 0)
@@ -203,6 +203,45 @@ def visual_integrity(path, label, streams):
                     errors.append(f"extended black-screen interval {start}-{end}s ({length}s)")
     except (subprocess.TimeoutExpired, OSError) as exc:
         warnings.append(f"black-screen analysis unavailable: {exc}")
+
+    # blackdetect only catches near-pure black. Sample one small frame per
+    # second and inspect mean luma so dark placeholder backgrounds with
+    # subtitles are also caught. Three consecutive low-luma samples are a
+    # hard failure; isolated dark transitions remain allowed.
+    dark_command = [
+        "ffmpeg", "-hide_banner", "-nostats", "-i", path,
+        "-vf", "fps=1,scale=160:90,format=gray,signalstats,metadata=print",
+        "-an", "-f", "null", "-",
+    ]
+    try:
+        dark = subprocess.run(
+            dark_command, capture_output=True, text=True, timeout=180
+        )
+        if dark.returncode == 0:
+            import re
+            values = [float(x) for x in re.findall(
+                r"lavfi\.signalstats\.YAVG=([0-9]+(?:\.[0-9]+)?)",
+                dark.stderr,
+            )]
+            run = 0
+            start_index = 0
+            for index, value in enumerate(values):
+                if value <= 24.0:
+                    if run == 0:
+                        start_index = index
+                    run += 1
+                    if run == 3:
+                        errors.append(
+                            f"persistently dark frames from approximately "
+                            f"{start_index}s (mean luma <= 24 for 3+ seconds)"
+                        )
+                        break
+                else:
+                    run = 0
+        elif not any("dark-frame analysis unavailable" in x for x in warnings):
+            warnings.append("dark-frame analysis unavailable")
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        warnings.append(f"dark-frame analysis unavailable: {exc}")
     return errors, warnings
 
 
