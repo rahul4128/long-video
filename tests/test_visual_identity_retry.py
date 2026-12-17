@@ -91,6 +91,48 @@ class NamedIdentityRetryTests(unittest.TestCase):
         self.assertIn("NOT Gautama Buddha", prompts[0])
         self.assertTrue(Path("public/images", shot["file"]).is_file())
 
+    def test_new_story_character_is_regenerated_without_catalogue_entry(self):
+        scene = [{
+            "visualBeats": [{
+                "beatIndex": 1,
+                "narrationText": "Shakuni rolls the royal dice in Hastinapura",
+                "subject": "Shakuni",
+                "action": "rolling the dice",
+            }],
+            "shots": [{
+                "type": "image",
+                "source": "ai_image",
+                "file": "original.jpg",
+                "beatIndex": 1,
+                "subject": "Shakuni",
+                "visualPrompt": "Shakuni at an ancient Indian royal dice table",
+            }],
+        }]
+        verdicts = [
+            {"verified": False, "reason": "identity_ambiguous_or_mismatch",
+             "entities": ["Shakuni"], "dynamicEntities": ["Shakuni"]},
+            {"verified": True, "reason": "contrastive_identity_match",
+             "entities": ["Shakuni"], "dynamicEntities": ["Shakuni"]},
+        ]
+        prompts = []
+
+        def generate(prompt, dest, **kwargs):
+            prompts.append(prompt)
+            Path(dest).write_bytes(b"verified-shakuni-image")
+            return True
+
+        self.namespace["generate_ai_image"] = generate
+        with patch.object(identity_verifier, "verify_named_identity",
+                          side_effect=verdicts):
+            report = self.retry(scene, "long", "landscape")
+
+        self.assertEqual(report["retried"], 1)
+        self.assertEqual(report["replaced"], 1)
+        self.assertFalse(report["blocked"])
+        self.assertIn("Shakuni", prompts[0])
+        self.assertIn("Hastinapura", prompts[0])
+        self.assertNotIn("religious figure", prompts[0])
+
     def test_failed_replacement_blocks_without_replacing_original(self):
         self.namespace["generate_ai_image"] = (
             lambda prompt, dest, **kwargs: (Path(dest).write_bytes(b"bad-retry") or True)
