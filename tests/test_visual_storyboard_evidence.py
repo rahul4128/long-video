@@ -39,6 +39,19 @@ class VisualStoryboardEvidenceTests(unittest.TestCase):
             self.assertEqual(item["subject"], "Krishna and Arjuna")
             self.assertEqual(item["action"], "Krishna explaining")
 
+    def test_verified_named_identity_is_reported_without_claiming_full_scene_proof(self):
+        shot = {"source": "ai_image", "identityVerification": {"verified": True}}
+        self.assertEqual(visual_storyboard._named_identity_status(shot), "verified")
+
+    def test_accepted_retry_identity_is_reported(self):
+        shot = {"source": "ai_image", "identityVerification": {
+            "retryAccepted": True, "retryVerdict": {"verified": True}
+        }}
+        self.assertEqual(visual_storyboard._named_identity_status(shot), "verified_after_retry")
+
+    def test_missing_identity_verification_remains_unverified(self):
+        self.assertEqual(visual_storyboard._named_identity_status({"source": "ai_image"}), "not_checked")
+
     def test_stock_metadata_is_not_misrepresented_as_visual_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
