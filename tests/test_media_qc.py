@@ -52,6 +52,23 @@ class BlackScreenParserTests(unittest.TestCase):
         self.assertTrue(any("extended black-screen interval 12.000-16.000s" in e for e in errors))
         self.assertEqual(warnings, [])
 
+    def test_detects_persistently_dark_frames_even_when_not_pure_black(self):
+        streams = [{"codec_type": "video", "width": 1920, "height": 1080}]
+        black = SimpleNamespace(returncode=0, stderr="")
+        dark = SimpleNamespace(
+            returncode=0,
+            stderr=(
+                "frame:0\\nlavfi.signalstats.YAVG=12.0\\n"
+                "frame:1\\nlavfi.signalstats.YAVG=18.0\\n"
+                "frame:2\\nlavfi.signalstats.YAVG=20.0\\n"
+                "frame:3\\nlavfi.signalstats.YAVG=45.0\\n"
+            ),
+        )
+        with patch("qc.subprocess.run", side_effect=[black, dark]):
+            errors, warnings = visual_integrity("unused.mp4", "long video", streams)
+        self.assertTrue(any("persistently dark frames" in e for e in errors))
+        self.assertEqual(warnings, [])
+
 
 if __name__ == "__main__":
     unittest.main()
