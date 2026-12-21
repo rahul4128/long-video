@@ -103,6 +103,18 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertEqual(verdict["scores"]["vidur"]["verificationMode"], "curated_identity")
         self.assertIn("Vidura", seen[0][0])
 
+    def test_declared_visible_entity_ignores_other_character_only_mentioned_in_narration(self):
+        calls = []
+        verdict = verify_named_identity(
+            self.image,
+            "Vidur explains why Karna's greatness is remembered in the Mahabharata",
+            entities=["Vidur"],
+            scorer=lambda path, prompts: (calls.append(prompts) or [29.0, 18.0, 15.0]),
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["entities"], ["vidur"])
+        self.assertEqual(len(calls), 1)
+
     def test_location_labels_are_not_treated_as_character_identities(self):
         calls = []
         verdict = verify_named_identity(
