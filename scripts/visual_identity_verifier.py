@@ -118,6 +118,12 @@ for _entity, _description in IDENTITY_DESCRIPTIONS.items():
 # positive score and a clear margin over the strongest competing depiction.
 MIN_SCORE = float(os.getenv("VISUAL_IDENTITY_MIN_SCORE", "22.0"))
 MIN_MARGIN = float(os.getenv("VISUAL_IDENTITY_MIN_MARGIN", "3.5"))
+# OpenCLIP cannot reliably distinguish several non-iconic Mahabharata
+# humans from one another. Borderline results for these figures are explicitly
+# sent to human review; only a strong mismatch remains a hard render blocker.
+HISTORICAL_HUMAN_IDENTITIES = {"vidur", "draupadi", "karna", "arjuna", "bhishma"}
+HISTORICAL_REVIEW_MIN_SCORE = 14.0
+HISTORICAL_REVIEW_MIN_MARGIN = -8.0
 
 
 _MODEL_CACHE = {}
@@ -274,6 +280,7 @@ def verify_named_identity(path, *texts, entities=None, scorer=None):
     score_fn = scorer or _score_image
     results = {}
     dynamic_entities = []
+    manual_review_entities = []
     context = [str(value or "") for value in texts]
     try:
         for entity in all_entities:
@@ -294,14 +301,20 @@ def verify_named_identity(path, *texts, entities=None, scorer=None):
                 "margin": expected - rival,
                 "verificationMode": "dynamic_story_entity" if entity in dynamic_entities else "curated_identity",
             }
-            if expected < MIN_SCORE:
+            score_below = expected < MIN_SCORE
+            margin_below = expected - rival < MIN_MARGIN
+            if score_below or margin_below:
+                margin = expected - rival
+                if (
+                    entity in HISTORICAL_HUMAN_IDENTITIES
+                    and expected >= HISTORICAL_REVIEW_MIN_SCORE
+                    and margin >= HISTORICAL_REVIEW_MIN_MARGIN
+                ):
+                    manual_review_entities.append(entity)
+                    results[entity]["reviewRequired"] = True
+                    continue
                 return {"required": True, "verified": False,
-                        "reason": "identity_score_below_threshold",
-                        "entities": all_entities, "dynamicEntities": dynamic_entities,
-                        "scores": results}
-            if expected - rival < MIN_MARGIN:
-                return {"required": True, "verified": False,
-                        "reason": "identity_ambiguous_or_mismatch",
+                        "reason": "identity_score_below_threshold" if score_below else "identity_ambiguous_or_mismatch",
                         "entities": all_entities, "dynamicEntities": dynamic_entities,
                         "scores": results}
     except Exception as exc:
@@ -309,6 +322,15 @@ def verify_named_identity(path, *texts, entities=None, scorer=None):
                 "reason": "identity_verifier_unavailable", "error": str(exc),
                 "entities": all_entities, "dynamicEntities": dynamic_entities,
                 "scores": results}
+    if manual_review_entities:
+        return {
+            "required": True, "verified": True, "status": "manual_review",
+            "reason": "historical_identity_requires_human_review",
+            "reviewRequired": True,
+            "reviewRequiredEntities": manual_review_entities,
+            "entities": all_entities, "dynamicEntities": dynamic_entities,
+            "scores": results,
+        }
     return {"required": True, "verified": True, "reason": "contrastive_identity_match",
             "entities": all_entities, "dynamicEntities": dynamic_entities,
             "scores": results}
