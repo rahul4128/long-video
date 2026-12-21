@@ -16,7 +16,7 @@ def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 def validate_identity_gate(identity_report, alignment_report):
-    """Fail closed: partial assets are never renderable without clean visual gates."""
+    """Return a render policy; ambiguous AI visuals may only produce private review drafts."""
     if not isinstance(identity_report, dict):
         raise ValueError("Recovery blocked: visual identity report is missing.")
     status = identity_report.get("status")
@@ -45,9 +45,39 @@ def validate_identity_gate(identity_report, alignment_report):
     if alignment_report.get("status") == "blocked":
         raise ValueError("Recovery blocked: visual story-alignment report is blocked.")
     issues = alignment_report.get("issues")
-    if not isinstance(issues, list) or issues:
-        raise ValueError("Recovery blocked: story-alignment issues are missing or non-empty.")
-    return True
+    if not isinstance(issues, list):
+        raise ValueError("Recovery blocked: story-alignment issues are missing or invalid.")
+
+    if not issues and alignment_report.get("status") in {
+        "passed", "metadata_only_not_visual_proof"
+    }:
+        return {"mode": "normal", "reviewIssueCount": 0}
+
+    # The saved report deliberately marks AI-generated images as requiring
+    # human review. Preserve every flagged shot and allow only a private draft
+    # render so a reviewer can inspect the actual video. This is NOT approval.
+    if alignment_report.get("status") == "manual_review_required":
+        if not alignment_report.get("aiImagesRequireManualReview"):
+            raise ValueError("Recovery blocked: manual-review status has no declared AI-image review count.")
+        allowed_reasons = {"ai_image_semantics_not_visually_verified"}
+        if any(not isinstance(item, dict) or item.get("reason") not in allowed_reasons for item in issues):
+            raise ValueError("Recovery blocked: alignment report contains an unsupported issue type.")
+        flagged_actions = [
+            item for item in issues
+            if item.get("sceneActionVerification") == "ambiguous_or_mismatch"
+        ]
+        return {
+            "mode": "private_review_only",
+            "reviewIssueCount": len(issues),
+            "flaggedSceneActions": len(flagged_actions),
+        }
+
+    if issues:
+        raise ValueError("Recovery blocked: story-alignment issues are non-empty.")
+    raise ValueError(
+        "Recovery blocked: unsupported story-alignment status "
+        f"({alignment_report.get('status')!r})."
+    )
 
 
 def main():
@@ -62,7 +92,18 @@ def main():
     identity_source = recheck_path if recheck_path.is_file() else identity_path
     identity_report = load(identity_source) if identity_source.is_file() else None
     alignment_report = load(alignment_path) if alignment_path.is_file() else None
-    validate_identity_gate(identity_report, alignment_report)
+    render_policy = validate_identity_gate(identity_report, alignment_report)
+    # Preserve the exact source report beside every recovered render.
+    (OUT / "recovery_visual_review_status.json").write_text(
+        json.dumps({
+            **render_policy,
+            "identityStatus": identity_report.get("status"),
+            "identityManualReviewCount": identity_report.get("totalReviewRequired", 0),
+            "storyAlignmentStatus": alignment_report.get("status"),
+            "publicationAllowed": render_policy["mode"] == "normal",
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
     long_partial = load(OUT / "partial_props_long.json")
     shorts_partial = load(OUT / "partial_props_shorts.json")
@@ -141,6 +182,10 @@ def main():
         "shorts_shots": sum(len(s.get("shots", [])) for s in shorts_scenes),
         "source_run_id": replay.get("source_run_id"),
         "asset_policy": "reuse-only; no image/audio/video generation",
+        "render_mode": render_policy["mode"],
+        "publication_allowed": render_policy["mode"] == "normal",
+        "visual_review_issue_count": render_policy["reviewIssueCount"],
+        "flagged_scene_action_count": render_policy.get("flaggedSceneActions", 0),
     }
     (OUT / "partial_recovery_manifest.json").write_text(json.dumps(durations, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(durations, ensure_ascii=False))
