@@ -2,6 +2,7 @@
 
 This gate is used before rendering recovered media and never calls image providers.
 It intentionally mirrors beat-level visibility declarations from generation.
+The recovery workflow pins this checker to the exact commit under test.
 """
 import json
 import os
