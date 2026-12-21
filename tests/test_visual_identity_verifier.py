@@ -91,6 +91,29 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertIn("Shakuni", prompts_seen[0][0])
         self.assertIn("ancient palace", prompts_seen[0][0])
 
+    def test_vidur_uses_curated_identity_prompts(self):
+        seen = []
+        verdict = verify_named_identity(
+            self.image, "Vidur advises the king in the Hastinapur court",
+            entities=["Vidur"],
+            scorer=lambda path, prompts: (seen.append(prompts) or [29.0, 18.0, 15.0]),
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["entities"], ["vidur"])
+        self.assertEqual(verdict["scores"]["vidur"]["verificationMode"], "curated_identity")
+        self.assertIn("Vidura", seen[0][0])
+
+    def test_location_labels_are_not_treated_as_character_identities(self):
+        calls = []
+        verdict = verify_named_identity(
+            self.image, "A view of the Hastinapur Court and palace",
+            entities=["Hastinapur Court", "Palace"],
+            scorer=lambda path, prompts: (calls.append(prompts) or [29.0, 18.0, 15.0]),
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertFalse(verdict["required"])
+        self.assertEqual(calls, [])
+
     def test_scene_action_match_is_supported_by_contrastive_score(self):
         prompts_seen = []
         def scorer(path, prompts):
