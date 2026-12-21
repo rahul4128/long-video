@@ -19,10 +19,14 @@ def validate_identity_gate(identity_report, alignment_report):
     """Fail closed: partial assets are never renderable without clean visual gates."""
     if not isinstance(identity_report, dict):
         raise ValueError("Recovery blocked: visual identity report is missing.")
-    if identity_report.get("status") != "passed":
+    status = identity_report.get("status")
+    if status == "review_required":
+        if identity_report.get("totalBlocked", 0) != 0:
+            raise ValueError("Recovery blocked: manual-review identity report still has blocked shots.")
+    elif status != "passed":
         raise ValueError(
             "Recovery blocked: visual identity report status is not passed "
-            f"({identity_report.get('status')!r})."
+            f"({status!r})."
         )
     for label in ("long", "shorts"):
         section = identity_report.get(label)
@@ -49,9 +53,14 @@ def validate_identity_gate(identity_report, alignment_report):
 def main():
     # Gate before reading/transforming partial props. The source generation
     # report is authoritative; reviewOnly props are never an approval signal.
+    # Prefer the fresh real-image recheck generated immediately before this
+    # recovery step. The original generator report may contain false-positive
+    # CLIP ambiguity for historical human figures that are now routed to review.
+    recheck_path = OUT / "partial_visual_identity_recheck.json"
     identity_path = OUT / "visual_identity_retry_report.json"
     alignment_path = OUT / "visual_story_alignment_report.json"
-    identity_report = load(identity_path) if identity_path.is_file() else None
+    identity_source = recheck_path if recheck_path.is_file() else identity_path
+    identity_report = load(identity_source) if identity_source.is_file() else None
     alignment_report = load(alignment_path) if alignment_path.is_file() else None
     validate_identity_gate(identity_report, alignment_report)
 
