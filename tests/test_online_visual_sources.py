@@ -13,6 +13,8 @@ class OnlineVisualSourceLicenseTests(unittest.TestCase):
         self.assertEqual(normalize_license("Creative Commons Attribution 4.0 International"), "CC BY")
         self.assertEqual(normalize_license("https://creativecommons.org/publicdomain/zero/1.0/"), "CC0/Public Domain")
         self.assertEqual(normalize_license("Public Domain"), "Public Domain")
+        self.assertEqual(normalize_license("public-domain"), "Public Domain")
+        self.assertEqual(normalize_license("https://creativecommons.org/publicdomain/zero/1.0/"), "CC0/Public Domain")
 
     def test_rejects_unknown_or_restrictive_licenses(self):
         for value in ("", None, "All rights reserved", "CC BY-NC 4.0", "CC BY-ND 4.0", "unknown"):
