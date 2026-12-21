@@ -54,7 +54,7 @@ def validate_identity_gate(identity_report, alignment_report):
         return {"mode": "normal", "reviewIssueCount": 0}
 
     # The saved report deliberately marks AI-generated images as requiring
-    # human review. Preserve every flagged shot and allow only a private draft
+    # human review. Preserve every flagged shot and allow only a private, non-publishable draft
     # render so a reviewer can inspect the actual video. This is NOT approval.
     if alignment_report.get("status") == "manual_review_required":
         if not alignment_report.get("aiImagesRequireManualReview"):
