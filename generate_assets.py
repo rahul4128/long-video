@@ -3940,7 +3940,7 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
     report = {"format": format_name, "checked": 0, "retried": 0,
               "replaced": 0, "blocked": []}
     from scripts.visual_identity_verifier import (
-        IDENTITY_DESCRIPTIONS, IDENTITY_EXCLUSIONS,
+        IDENTITY_DESCRIPTIONS, IDENTITY_EXCLUSIONS, _canonical_entity_name,
     )
     entities_supported = set(IDENTITY_DESCRIPTIONS)
     identity_names = IDENTITY_DESCRIPTIONS
@@ -4023,16 +4023,17 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                 continue
 
             report["retried"] += 1
+            canonical_entities = [_canonical_entity_name(name) for name in entities]
             identity_lock = "; ".join(
                 identity_names.get(name, f"{name} (use the approved story's visual description)")
-                for name in entities
+                for name in canonical_entities
             )
             identity_exclusions = "; ".join(
                 exclusions.get(
                     name,
                     f"Do not replace {name} with another named character, creature, place or object."
                 )
-                for name in entities
+                for name in canonical_entities
             )
             narration = " ".join(text for text in texts if text).strip()
             retry_prompt = (
