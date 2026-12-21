@@ -42,8 +42,14 @@ jobs:
 
       - name: Restore real narration and props
         run: |
-          test -s fixture/public/audio/chunk_1.mp3
-          test -s fixture/public/audio/shorts_chunk_1.mp3
+          echo "Downloaded fixture files:"
+          find fixture -maxdepth 4 -type f -printf '%p (%s bytes)\\n' | sort
+          for required in fixture/public/audio/chunk_1.mp3 fixture/public/audio/shorts_chunk_1.mp3 fixture/out/partial_props_long.json fixture/out/partial_props_shorts.json fixture/out/voice_episode_report.json; do
+            if [ ! -s "$required" ]; then
+              echo "::error::Missing required fixture file: $required"
+              exit 1
+            fi
+          done
           mkdir -p public/audio out
           cp -a fixture/public/audio/. public/audio/
           cp fixture/out/partial_props_long.json public/props.json
