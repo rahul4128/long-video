@@ -7,6 +7,10 @@ import os
 import sys
 from pathlib import Path
 
+# Running this file directly sets sys.path[0] to scripts/, so add the repo root
+# explicitly for imports shared with the main generator.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from scripts.visual_identity_verifier import verify_named_identity
 
 NON_CHARACTER_ENTITIES = {
