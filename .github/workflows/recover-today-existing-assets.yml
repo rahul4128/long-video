@@ -8,6 +8,8 @@ on:
       - scripts/verify_partial_visual_identities.py
       - scripts/recover_partial_assets.py
       - tests/test_recover_partial_assets_gate.py
+      - scripts/repair_recovery_shorts_luma.py
+      - tests/test_recovery_shorts_luma.py
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -63,6 +65,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-clip.txt
 
+      - name: Test saved-asset Shorts luma repair
+        run: python -m unittest discover -s tests -p 'test_recovery_shorts_luma.py' -v
+
       - name: Recheck existing images with corrected named-identity verifier
         run: python scripts/verify_partial_visual_identities.py
 
@@ -78,6 +83,9 @@ jobs:
       - name: Rebuild props from existing assets only
         run: python scripts/recover_partial_assets.py
 
+      - name: Repair persistently dark Shorts shots using matching saved Long scene art
+        run: python -m scripts.repair_recovery_shorts_luma
+
       - name: Set up Node and install render dependencies
         uses: actions/setup-node@v4
         with:
@@ -90,6 +98,35 @@ jobs:
           sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
 
+      - name: Configure the same duration policy used by the original render pipeline
+        run: |
+          python - <<'PY' >> "$GITHUB_ENV"
+          import json
+          from pathlib import Path
+          replay = json.loads(Path("out/replay_inputs.json").read_text(encoding="utf-8"))
+          pipeline = replay.get("pipeline", "")
+          if pipeline == "visual-director-v2-oflifepart31":
+              values = {
+                  "LONG_MIN_TARGET_MINUTES": "2.25",
+                  "LONG_MAX_TARGET_MINUTES": "4",
+                  "LONG_MIN_WPM": "110",
+                  "LONG_MAX_WPM": "160",
+                  "LONG_DEFAULT_WPM": "130",
+              }
+          else:
+              values = {
+                  "LONG_MIN_TARGET_MINUTES": "6",
+                  "LONG_MAX_TARGET_MINUTES": "10",
+                  "LONG_MIN_WPM": "110",
+                  "LONG_MAX_WPM": "160",
+                  "LONG_DEFAULT_WPM": "130",
+              }
+          for key, value in values.items():
+              print(f"{key}={value}")
+          print(f"RECOVERY_PIPELINE={pipeline}")
+          print(json.dumps({"pipeline": pipeline, "durationPolicy": values}))
+          PY
+
       - name: Render Long video from existing assets
         run: |
           npx remotion render DevotionalComposition out/final_video.mp4 --props=public/props.json --concurrency=2 --codec=h264 --crf=21
@@ -97,6 +134,16 @@ jobs:
       - name: Render Shorts video from existing assets
         run: |
           npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 --props=public/props_shorts.json --concurrency=2 --codec=h264 --crf=21
+
+      - name: Render Long thumbnail from saved background
+        run: |
+          python scripts/retry_remotion.py --output out/thumbnail.jpg --max-attempts 2 -- \\
+            npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
+
+      - name: Render Shorts thumbnail from saved background
+        run: |
+          python scripts/retry_remotion.py --output out/thumbnail_shorts_final.jpg --max-attempts 2 -- \\
+            npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
 
       - name: Master final audio and run media QC
         run: |
@@ -124,5 +171,6 @@ jobs:
             out/audio_master_long.json
             out/audio_master_shorts.json
             out/qc_report.json
+            out/shorts_luma_repair_report.json
           if-no-files-found: error
           retention-days: 14
