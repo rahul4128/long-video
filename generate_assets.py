@@ -4706,11 +4706,31 @@ async def process():
     shorts_identity_retry = verify_and_retry_named_ai_images(
         enriched_shorts, format_name="shorts", orientation="portrait"
     )
+    manual_review_shots = []
+    for format_name, scenes in (("long", enriched_long), ("shorts", enriched_shorts)):
+        for scene_no, scene in enumerate(scenes, 1):
+            for shot_no, shot in enumerate(scene.get("shots") or [], 1):
+                verdict = shot.get("identityVerification") or {}
+                if verdict.get("reviewRequired"):
+                    manual_review_shots.append({
+                        "format": format_name,
+                        "scene": scene_no,
+                        "shot": shot_no,
+                        "file": shot.get("file"),
+                        "entities": verdict.get("reviewRequiredEntities") or [],
+                    })
+    has_identity_blockers = bool(
+        long_identity_retry["blocked"] or shorts_identity_retry["blocked"]
+    )
     identity_retry_report = {
-        "status": "blocked" if (
-            long_identity_retry["blocked"] or shorts_identity_retry["blocked"]
-        ) else "passed",
+        "status": (
+            "blocked" if has_identity_blockers
+            else "review_required" if manual_review_shots
+            else "passed"
+        ),
         "maxRetriesPerShot": 1,
+        "manualReviewRequired": len(manual_review_shots),
+        "manualReviewShots": manual_review_shots,
         "long": long_identity_retry,
         "shorts": shorts_identity_retry,
     }
