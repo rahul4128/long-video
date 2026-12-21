@@ -723,6 +723,25 @@ jobs:
           print("Narrators per segment:", report["counts"])
           PY
 
+      # Keep a dedicated, longer-lived source-audio fixture for subtitle ASR
+      # calibration. This is uploaded even if later visual/music/editing QC fails,
+      # and contains source narration + props (not rendered MP4s).
+      - name: Preserve narration and props for subtitle-sync verification
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: subtitle-qc-fixture-${{ github.run_id }}
+          path: |
+            public/audio/chunk_*.mp3
+            public/audio/shorts_chunk_*.mp3
+            public/props.json
+            public/props_shorts.json
+            out/partial_props_long.json
+            out/partial_props_shorts.json
+            out/voice_episode_report.json
+          if-no-files-found: warn
+          retention-days: 14
+
       # Audit exactly what the editor chose before costly Remotion rendering.
       - name: Build storyboard contact sheets matched to Hindi narration
         if: always()
