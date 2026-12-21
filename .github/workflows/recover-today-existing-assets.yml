@@ -141,13 +141,11 @@ jobs:
 
       - name: Render Long thumbnail from saved background
         run: |
-          python scripts/retry_remotion.py --output out/thumbnail.jpg --max-attempts 2 -- \\
-            npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
+          python scripts/retry_remotion.py --output out/thumbnail.jpg --max-attempts 2 -- npx remotion still ThumbnailComposition out/thumbnail.jpg --props=public/thumbnail_props.json
 
       - name: Render Shorts thumbnail from saved background
         run: |
-          python scripts/retry_remotion.py --output out/thumbnail_shorts_final.jpg --max-attempts 2 -- \\
-            npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
+          python scripts/retry_remotion.py --output out/thumbnail_shorts_final.jpg --max-attempts 2 -- npx remotion still ShortsThumbnailComposition out/thumbnail_shorts_final.jpg --props=public/thumbnail_props_shorts.json
 
       - name: Master final audio and run media QC
         run: |
