@@ -23,8 +23,10 @@ def normalize_license(value):
         return ""
     if any(term in text for term in ("noncommercial", "non-commercial", "no derivatives", "no-derivatives", "/by-nc", "/by-nd", "all rights reserved")):
         return ""
-    if "creativecommons.org/publicdomain/zero" in text or text in {"cc0", "public domain", "public-domain"}:
+    if "creativecommons.org/publicdomain/zero" in text or text == "cc0":
         return "CC0/Public Domain"
+    if text in {"public domain", "public-domain"}:
+        return "Public Domain"
     if "creativecommons.org/licenses/by-sa/" in text or text.startswith(("cc-by-sa", "cc by-sa")) or ("creative commons" in text and "attribution" in text and "sharealike" in text):
         return "CC BY-SA"
     if "creativecommons.org/licenses/by/" in text or text.startswith(("cc-by ", "cc by ")) or text in {"cc-by", "cc by"} or ("creative commons" in text and "attribution" in text):
