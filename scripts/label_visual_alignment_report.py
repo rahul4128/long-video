@@ -29,7 +29,7 @@ def build_image_index(long_props, shorts_props):
                 beat = shot.get("beatIndex", shot_no)
                 entry = {
                     "format": format_name,
-                    "scene": scene_no,
+                    "scene": int(scene.get("scene_number", scene_no) or scene_no),
                     "shot": shot_no,
                     "beat": int(beat or shot_no),
                 }
