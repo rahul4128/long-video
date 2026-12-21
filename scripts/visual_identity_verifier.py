@@ -254,8 +254,12 @@ def verify_named_identity(path, *texts, entities=None, scorer=None):
     }
     detected = requirements.get("entities") or []
     requested = list(entities or [])
+    # Explicit beat-level visualEntities/subject is the visibility contract.
+    # Narration may mention another character without showing them; only infer
+    # from all text when the caller has no explicit visual-entity declaration.
+    identity_candidates = requested if requested else detected
     all_entities = []
-    for raw in [*detected, *requested]:
+    for raw in identity_candidates:
         canonical = _canonical_entity_name(raw)
         if canonical and canonical.casefold() not in non_character_entities and canonical not in all_entities:
             all_entities.append(canonical)
