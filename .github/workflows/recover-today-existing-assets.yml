@@ -128,7 +128,7 @@ jobs:
           for key, value in values.items():
               print(f"{key}={value}")
           print(f"RECOVERY_PIPELINE={pipeline}")
-          print(json.dumps({"pipeline": pipeline, "durationPolicy": values}))
+          print(f"Recovery duration policy selected for {pipeline}: {values}", file=__import__("sys").stderr)
           PY
 
       - name: Render Long video from existing assets
