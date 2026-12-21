@@ -1,6 +1,7 @@
 """Recheck named identities on an existing partial-assets artifact without generation.
 
 This gate is used before rendering recovered media and never calls image providers.
+It intentionally mirrors beat-level visibility declarations from generation.
 """
 import json
 import os
