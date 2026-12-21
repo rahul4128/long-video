@@ -6,6 +6,8 @@ on:
       - visual-director-v2
     paths:
       - scripts/verify_partial_visual_identities.py
+      - scripts/label_visual_alignment_report.py
+      - tests/test_label_visual_alignment_report.py
       - scripts/recover_partial_assets.py
       - tests/test_recover_partial_assets_gate.py
       - scripts/repair_recovery_shorts_luma.py
@@ -83,6 +85,11 @@ jobs:
           path: out/partial_visual_identity_recheck.json
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Test and label Long/Shorts visual-alignment review entries
+        run: |
+          python -m unittest discover -s tests -p 'test_label_visual_alignment_report.py' -v
+          python scripts/label_visual_alignment_report.py
 
       - name: Rebuild props from existing assets only
         run: python scripts/recover_partial_assets.py
