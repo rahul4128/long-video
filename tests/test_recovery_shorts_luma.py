@@ -76,3 +76,5 @@ if __name__ == "__main__":
 # Recovery regression suite is also a trigger for the no-generation asset-recovery workflow.
 
 # Re-run recovery after fixing the GitHub Actions environment export.
+
+# Trigger recovery workflow after thumbnail command fix.
