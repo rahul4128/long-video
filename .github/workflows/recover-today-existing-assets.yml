@@ -6,6 +6,8 @@ on:
       - visual-director-v2
     paths:
       - scripts/verify_partial_visual_identities.py
+      - scripts/recover_partial_assets.py
+      - tests/test_recover_partial_assets_gate.py
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -109,13 +111,16 @@ jobs:
       - name: Upload private review-only render artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: recovered-review-render-${{ github.run_id }}
+          name: recovered-manual-review-only-${{ github.run_id }}
           path: |
             out/final_video.mp4
             out/final_video_shorts.mp4
             out/thumbnail.jpg
             out/thumbnail_shorts_final.jpg
             out/partial_visual_identity_recheck.json
+            out/visual_story_alignment_report.json
+            out/recovery_visual_review_status.json
+            out/partial_recovery_manifest.json
             out/audio_master_long.json
             out/audio_master_shorts.json
             out/qc_report.json
