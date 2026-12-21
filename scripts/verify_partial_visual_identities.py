@@ -34,6 +34,7 @@ def verify_props(path, format_name):
     scenes = _scenes(payload)
     checked = 0
     blockers = []
+    review_required = []
     for scene_no, scene in enumerate(scenes or [], 1):
         beats = {
             int(beat.get("beatIndex") or index + 1): beat
@@ -82,12 +83,19 @@ def verify_props(path, format_name):
             verdict = verify_named_identity(
                 image_path, *texts, entities=visible_entities or None
             )
+            if verdict.get("reviewRequired"):
+                review_required.append({
+                    "format": format_name, "scene": scene_no, "shot": shot_no,
+                    "beat": beat_index, "file": filename,
+                    "entities": verdict.get("reviewRequiredEntities"),
+                    "scores": verdict.get("scores"),
+                })
             if verdict.get("required") and not verdict.get("verified"):
                 blockers.append({
                     "format": format_name, "scene": scene_no, "shot": shot_no,
                     "beat": beat_index, "file": filename, "verdict": verdict,
                 })
-    return {"checked": checked, "blocked": blockers}
+    return {"checked": checked, "blocked": blockers, "reviewRequired": review_required}
 
 
 def main():
@@ -95,8 +103,13 @@ def main():
     report["long"] = verify_props("out/partial_props_long.json", "long")
     report["shorts"] = verify_props("out/partial_props_shorts.json", "shorts")
     total = len(report["long"]["blocked"]) + len(report["shorts"]["blocked"])
-    report["status"] = "blocked" if total else "passed"
+    review_count = (
+        len(report["long"]["reviewRequired"])
+        + len(report["shorts"]["reviewRequired"])
+    )
+    report["status"] = "blocked" if total else ("review_required" if review_count else "passed")
     report["totalBlocked"] = total
+    report["totalReviewRequired"] = review_count
     os.makedirs("out", exist_ok=True)
     with open("out/partial_visual_identity_recheck.json", "w", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2)
@@ -105,6 +118,12 @@ def main():
         "longChecked": report["long"]["checked"],
         "shortsChecked": report["shorts"]["checked"],
         "blocked": total,
+        "reviewRequired": review_count,
+        "manualReviewShots": [
+            item
+            for group in ("long", "shorts")
+            for item in report[group]["reviewRequired"]
+        ],
         "blockers": [
             {
                 "format": group,
