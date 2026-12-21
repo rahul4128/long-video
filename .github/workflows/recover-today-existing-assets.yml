@@ -1,0 +1,114 @@
+name: Recover Today From Existing Partial Assets (No Generation)
+
+on:
+  push:
+    branches:
+      - visual-director-v2
+    paths:
+      - scripts/verify_partial_visual_identities.py
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Failed generation run containing the partial-assets artifact"
+        required: true
+        default: "50729954619"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: existing-assets-recovery-${{ inputs.source_run_id || '50729954619' }}
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: visual-director-v2
+
+      - name: Validate and download existing partial assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '50729954619' }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]{4,20}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/source-run.json
+          jq -e '.head_branch == "visual-director-v2" and .name == "Render Devotional Video (Long + Shorts)"' /tmp/source-run.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/jobs?per_page=100" > /tmp/source-jobs.json
+          jq -e '.jobs | any(.name == "generate-assets" and .conclusion == "failure")' /tmp/source-jobs.json >/dev/null
+          mkdir -p /tmp/partial-assets
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "partial-assets-$SOURCE_RUN_ID" --dir /tmp/partial-assets
+          cp -a /tmp/partial-assets/. .
+          test -s out/partial_props_long.json
+          test -s out/partial_props_shorts.json
+          test -s out/replay_inputs.json
+          test -d public/images
+          test -d public/audio
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install identity verifier dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-clip.txt
+
+      - name: Recheck existing images with corrected named-identity verifier
+        run: python scripts/verify_partial_visual_identities.py
+
+      - name: Rebuild props from existing assets only
+        run: python scripts/recover_partial_assets.py
+
+      - name: Set up Node and install render dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install render dependencies
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
+
+      - name: Render Long video from existing assets
+        run: |
+          npx remotion render DevotionalComposition out/final_video.mp4 --props=public/props.json --concurrency=2 --codec=h264 --crf=21
+
+      - name: Render Shorts video from existing assets
+        run: |
+          npx remotion render DevotionalShortsComposition out/final_video_shorts.mp4 --props=public/props_shorts.json --concurrency=2 --codec=h264 --crf=21
+
+      - name: Master final audio and run media QC
+        run: |
+          set -euo pipefail
+          python scripts/master_final_audio.py --input out/final_video.mp4 --output out/final_video.mastered.mp4 --report out/audio_master_long.json
+          mv -f out/final_video.mastered.mp4 out/final_video.mp4
+          python scripts/master_final_audio.py --input out/final_video_shorts.mp4 --output out/final_video_shorts.mastered.mp4 --report out/audio_master_shorts.json
+          mv -f out/final_video_shorts.mastered.mp4 out/final_video_shorts.mp4
+          python scripts/validate_final_audio.py
+          python qc.py
+
+      - name: Upload private review-only render artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-review-render-${{ github.run_id }}
+          path: |
+            out/final_video.mp4
+            out/final_video_shorts.mp4
+            out/thumbnail.jpg
+            out/thumbnail_shorts_final.jpg
+            out/partial_visual_identity_recheck.json
+            out/audio_master_long.json
+            out/audio_master_shorts.json
+            out/qc_report.json
+          if-no-files-found: error
+          retention-days: 14
