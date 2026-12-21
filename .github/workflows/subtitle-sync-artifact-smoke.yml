@@ -34,10 +34,10 @@ jobs:
       - name: Download existing generated assets (no generation)
         uses: actions/download-artifact@v7
         with:
-          name: partial-assets-49979966060
+          name: partial-assets-render-49985493144
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 49979966060
+          run-id: 49985493144
           path: fixture
 
       - name: Restore real narration and props
@@ -65,7 +65,6 @@ jobs:
           python scripts/subtitle_sync_qc.py --props public/props.json --prefix chunk_ --report out/subtitle_sync_long.json --model medium --voice-report out/voice_episode_report.json --corrected-props public/props.json
 
       - name: Verify Shorts narration and subtitle timing against real speech
-        if: always()
         run: |
           python scripts/subtitle_sync_qc.py --props public/props_shorts.json --prefix shorts_chunk_ --report out/subtitle_sync_shorts.json --model medium --voice-report out/voice_episode_report.json --corrected-props public/props_shorts.json
 
