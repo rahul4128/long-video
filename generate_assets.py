@@ -3987,10 +3987,21 @@ def verify_and_retry_named_ai_images(scenes, format_name, orientation):
                 }
                 if subject and str(subject).strip().casefold() not in generic_subjects:
                     declared_entities = [str(subject).strip()]
-            entities = list(dict.fromkeys([
-                *(requirements.get("entities") or []),
-                *(str(value).strip() for value in declared_entities if str(value).strip()),
-            ]))
+            # Verify only the entities the director says are visibly present.
+            # Narration often references off-screen characters; requiring all of
+            # them in every frame creates false identity failures and bad retries.
+            non_character_entities = {
+                "palace", "hastinapur court", "hastinapur", "royal court",
+                "temple", "battlefield", "forest", "river", "kingdom",
+            }
+            declared_visible = [
+                str(value).strip() for value in declared_entities
+                if str(value).strip()
+                and str(value).strip().casefold() not in non_character_entities
+            ]
+            entities = list(dict.fromkeys(
+                declared_visible or (requirements.get("entities") or [])
+            ))
             report["checked"] += 1
             original_path = os.path.join("public/images", str(shot.get("file") or ""))
             action_verdict = verify_scene_action(
