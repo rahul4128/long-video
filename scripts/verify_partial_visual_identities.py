@@ -1,4 +1,7 @@
-"""Recheck named identities on an existing partial-assets artifact without generation."""
+"""Recheck named identities on an existing partial-assets artifact without generation.
+
+This gate is used before rendering recovered media and never calls image providers.
+"""
 import json
 import os
 import sys
