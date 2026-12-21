@@ -67,6 +67,44 @@ class RecoveryIdentityGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "alignment report is missing"):
             validate_identity_gate(passed_identity(), None)
 
+    def test_allows_explicit_manual_review_report_only_as_private_draft(self):
+        report = {
+            "status": "manual_review_required",
+            "aiImagesRequireManualReview": 41,
+            "issues": [
+                {
+                    "reason": "ai_image_semantics_not_visually_verified",
+                    "sceneActionVerification": "ambiguous_or_mismatch",
+                },
+                {
+                    "reason": "ai_image_semantics_not_visually_verified",
+                    "sceneActionVerification": "model_supported",
+                },
+            ],
+        }
+        result = validate_identity_gate(passed_identity(), report)
+        self.assertEqual(result["mode"], "private_review_only")
+        self.assertEqual(result["reviewIssueCount"], 2)
+        self.assertEqual(result["flaggedSceneActions"], 1)
+
+    def test_rejects_manual_review_status_with_unknown_issue_reason(self):
+        report = {
+            "status": "manual_review_required",
+            "aiImagesRequireManualReview": 1,
+            "issues": [{"reason": "unrecognized_hard_failure"}],
+        }
+        with self.assertRaisesRegex(ValueError, "unsupported issue type"):
+            validate_identity_gate(passed_identity(), report)
+
+    def test_rejects_manual_review_status_without_declared_review_count(self):
+        report = {
+            "status": "manual_review_required",
+            "aiImagesRequireManualReview": 0,
+            "issues": [],
+        }
+        with self.assertRaisesRegex(ValueError, "no declared AI-image review count"):
+            validate_identity_gate(passed_identity(), report)
+
     def test_rejects_blocked_scene_alignment(self):
         report = passed_alignment()
         report["status"] = "blocked"
