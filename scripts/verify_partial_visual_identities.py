@@ -56,8 +56,7 @@ def verify_props(path, format_name):
             )
             declared = (
                 beat.get("visualEntities") or beat.get("visual_entities")
-                or shot.get("visualEntities") or shot.get("visual_entities")
-                or scene.get("visualEntities") or scene.get("visual_entities") or []
+                or shot.get("visualEntities") or shot.get("visual_entities") or []
             )
             if isinstance(declared, str):
                 declared = [declared]
@@ -105,6 +104,19 @@ def main():
         "longChecked": report["long"]["checked"],
         "shortsChecked": report["shorts"]["checked"],
         "blocked": total,
+        "blockers": [
+            {
+                "format": group,
+                "scene": item.get("scene"),
+                "beat": item.get("beat"),
+                "file": item.get("file"),
+                "reason": (item.get("verdict") or {}).get("reason", item.get("reason")),
+                "entities": (item.get("verdict") or {}).get("entities"),
+                "scores": (item.get("verdict") or {}).get("scores"),
+            }
+            for group in ("long", "shorts")
+            for item in report[group]["blocked"]
+        ],
     }, ensure_ascii=False))
     if total:
         print("Existing assets still contain named-identity failures; rendering is blocked.")
