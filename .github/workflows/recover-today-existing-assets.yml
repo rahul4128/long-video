@@ -64,6 +64,15 @@ jobs:
       - name: Recheck existing images with corrected named-identity verifier
         run: python scripts/verify_partial_visual_identities.py
 
+      - name: Upload identity recheck report for diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: partial-identity-recheck-${{ github.run_id }}
+          path: out/partial_visual_identity_recheck.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Rebuild props from existing assets only
         run: python scripts/recover_partial_assets.py
 
