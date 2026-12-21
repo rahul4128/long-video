@@ -327,6 +327,7 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
             )
             retry_attempted = False
             retry_selected = False
+            retry_diagnostics = None
             if retry_transcriber and (
                 not result["ok"] or result["transcriptMatch"] < 0.68
                 or result["captionWordCoverage"] < 0.70
@@ -344,6 +345,15 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
                     retry_result["transcriptMatch"] * 0.6
                     + retry_result["captionWordCoverage"] * 0.4
                 )
+                retry_diagnostics = {
+                    "transcriptMatch": retry_result["transcriptMatch"],
+                    "captionWordCoverage": retry_result["captionWordCoverage"],
+                    "recognizedWords": retry_result["recognizedWords"],
+                    "recognizedPreview": retry_result["recognizedPreview"],
+                    "ok": retry_result["ok"],
+                    "weightedScore": round(retry_score, 3),
+                    "initialWeightedScore": round(initial_score, 3),
+                }
                 if retry_result["ok"] or retry_score > initial_score:
                     recognized, result = retry_words, retry_result
                     retry_selected = True
@@ -357,6 +367,7 @@ def inspect(props_path, audio_dir, prefix, report_path, model_name=None,
                 "audioDurationSeconds": round(duration, 3),
                 "asrRetryAttempted": retry_attempted,
                 "asrRetrySelected": retry_selected,
+                "asrRetryDiagnostics": retry_diagnostics,
             })
             results.append(result)
         except Exception as exc:
