@@ -24,6 +24,22 @@ class RecoveryIdentityGateTests(unittest.TestCase):
     def test_accepts_passed_identity_and_clean_alignment(self):
         validate_identity_gate(passed_identity(), passed_alignment())
 
+    def test_accepts_review_required_identity_report_when_no_shots_are_blocked(self):
+        report = passed_identity()
+        report["status"] = "review_required"
+        report["totalBlocked"] = 0
+        report["totalReviewRequired"] = 37
+        report["long"]["reviewRequired"] = [{"file": "scene_1_b1.jpg"}]
+        validate_identity_gate(report, passed_alignment())
+
+    def test_rejects_review_required_identity_report_with_blocked_shots(self):
+        report = passed_identity()
+        report["status"] = "review_required"
+        report["totalBlocked"] = 1
+        report["long"]["blocked"] = [{"scene": 1}]
+        with self.assertRaisesRegex(ValueError, "manual-review identity report still has blocked shots"):
+            validate_identity_gate(report, passed_alignment())
+
     def test_rejects_blocked_identity_report(self):
         report = passed_identity()
         report["status"] = "blocked"
