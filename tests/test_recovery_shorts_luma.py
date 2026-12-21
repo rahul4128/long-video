@@ -72,3 +72,5 @@ class RecoveryShortsLumaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Recovery regression suite is also a trigger for the no-generation asset-recovery workflow.
