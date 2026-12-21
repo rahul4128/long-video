@@ -37,6 +37,21 @@ IDENTITY_PROMPTS = {
         "A devotional painting or statue depicting Lord Krishna, the Hindu deity.",
         "A generic human meditator.",
     ],
+    "vidur": [
+        "Vidura (Vidur) from the Mahabharata, a wise adult male royal minister and counselor in ancient Hastinapur, wearing dignified simple cream or white dhoti and shawl, modest ornaments, calm thoughtful expression, no crown, a human court minister not a deity.",
+        "A different Mahabharata royal figure such as Duryodhana or Dhritarashtra, not Vidura, wearing elaborate royal crown and royal garments.",
+        "A generic unrelated Indian man, warrior, monk or Hindu deity, not the wise Mahabharata minister Vidura.",
+    ],
+    "draupadi": [
+        "Draupadi (Panchali), the adult queen from the Mahabharata, a dignified Indian woman with long dark hair in historically inspired royal sari and modest royal jewellery, in an ancient Hastinapur court.",
+        "Sita or Radha, a different named Indian epic woman, not Draupadi.",
+        "A generic unrelated woman or goddess, not Draupadi from the Mahabharata.",
+    ],
+    "karna": [
+        "Karna (Radheya) from the Mahabharata, an adult male warrior prince wearing ancient Indian armour with golden kavacha and kundala, carrying a bow, human warrior not a deity.",
+        "Arjuna, a different Pandava warrior, not Karna.",
+        "A generic unrelated warrior or Hindu deity, not Karna.",
+    ],
     "arjuna": [
         "A depiction of Arjuna, the adult Pandava warrior prince from the Mahabharata, holding a bow on a battlefield.",
         "A devotional painting or statue depicting Lord Krishna, the Hindu deity, with a flute and peacock feather.",
@@ -229,12 +244,18 @@ def verify_named_identity(path, *texts, entities=None, scorer=None):
     grounded in that beat's narration, subject, action and visual prompt.
     """
     requirements = extract_visual_requirements(*texts)
+    # Locations and settings are not character identities. Their relevance is
+    # checked through scene/action context, avoiding impossible CLIP person checks.
+    non_character_entities = {
+        "palace", "hastinapur court", "hastinapur", "royal court",
+        "temple", "battlefield", "forest", "river", "kingdom",
+    }
     detected = requirements.get("entities") or []
     requested = list(entities or [])
     all_entities = []
     for raw in [*detected, *requested]:
         canonical = _canonical_entity_name(raw)
-        if canonical and canonical not in all_entities:
+        if canonical and canonical.casefold() not in non_character_entities and canonical not in all_entities:
             all_entities.append(canonical)
     if not all_entities:
         return {"required": False, "verified": True, "reason": "no_named_identity"}
