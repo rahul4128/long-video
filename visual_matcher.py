@@ -31,6 +31,7 @@ ENTITY_ALIASES: Dict[str, Set[str]] = {
     "karna": {"karna", "कर्ण", "radheya", "राधेय"},
     "draupadi": {"draupadi", "द्रौपदी", "panchali", "पांचाली"},
     "bhishma": {"bhishma", "भीष्म", "devavrata", "देवव्रत"},
+    "vidur": {"vidur", "vidura", "विदुर"},
 }
 
 ATTRIBUTE_ALIASES = {
