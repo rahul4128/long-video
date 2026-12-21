@@ -91,6 +91,36 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertIn("Shakuni", prompts_seen[0][0])
         self.assertIn("ancient palace", prompts_seen[0][0])
 
+    def test_ambiguous_vidur_is_flagged_for_human_review_not_hidden(self):
+        verdict = verify_named_identity(
+            self.image, "Vidur advises the king in Hastinapur",
+            entities=["Vidur"],
+            scorer=lambda path, prompts: [26.0, 29.0, 17.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["status"], "manual_review")
+        self.assertTrue(verdict["reviewRequired"])
+        self.assertEqual(verdict["reviewRequiredEntities"], ["vidur"])
+
+    def test_strong_vidur_mismatch_remains_blocked(self):
+        verdict = verify_named_identity(
+            self.image, "Vidur advises the king in Hastinapur",
+            entities=["Vidur"],
+            scorer=lambda path, prompts: [12.0, 29.0, 17.0],
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["reason"], "identity_score_below_threshold")
+
+    def test_borderline_karna_identity_requires_review(self):
+        verdict = verify_named_identity(
+            self.image, "Karna stands with the Kauravas",
+            entities=["Karna"],
+            scorer=lambda path, prompts: [15.75, 20.84, 17.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["status"], "manual_review")
+        self.assertEqual(verdict["reviewRequiredEntities"], ["karna"])
+
     def test_vidur_uses_curated_identity_prompts(self):
         seen = []
         verdict = verify_named_identity(
