@@ -105,45 +105,72 @@ def build_entries(format_name, props, identity_report, alignment_report):
     return entries
 
 
-def review_font(size=14):
-    # Devanagari needs both a script-capable font and complex-text shaping.
-    # Pillow's BASIC layout can silently draw incorrect glyphs on some runners.
+def review_fonts(size=14):
+    # Keep Latin and Devanagari glyphs in fonts that actually contain them.
     if not features.check_feature("raqm"):
         raise RuntimeError(
-            "Pillow was built without libraqm; refusing to create unreadable "
-            "Devanagari review sheets. Install a Pillow build with RAQM support."
+            "Pillow was built without libraqm; cannot shape Devanagari review text."
         )
-    fonts_root = Path("/usr/share/fonts")
-    preferred_names = (
-        "NotoSansDevanagari-Regular.ttf",
-        "NotoSansDevanagariUI-Regular.ttf",
-        "Lohit-Devanagari.ttf",
-    )
-    candidates = [
+    roots = Path("/usr/share/fonts")
+    devanagari_candidates = [
         Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
         Path("/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"),
     ]
-    if fonts_root.is_dir():
-        for name in preferred_names:
-            candidates.extend(fonts_root.rglob(name))
-    seen = set()
-    for font_path in candidates:
-        if font_path in seen or not font_path.is_file():
-            continue
-        seen.add(font_path)
-        try:
-            return ImageFont.truetype(
-                str(font_path), size, layout_engine=ImageFont.Layout.RAQM
-            )
-        except OSError:
-            continue
-    raise RuntimeError(
-        "No supported Devanagari font found. Install fonts-noto-core or fonts-deva."
-    )
+    latin_candidates = [
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"),
+    ]
+    if roots.is_dir():
+        for name in ("NotoSansDevanagari-Regular.ttf", "Lohit-Devanagari.ttf"):
+            devanagari_candidates.extend(roots.rglob(name))
+        latin_candidates.extend(roots.rglob("DejaVuSans.ttf"))
+    def load(candidates):
+        seen = set()
+        for path in candidates:
+            if path in seen or not path.is_file():
+                continue
+            seen.add(path)
+            try:
+                return ImageFont.truetype(
+                    str(path), size, layout_engine=ImageFont.Layout.RAQM
+                )
+            except OSError:
+                continue
+        return None
+    devanagari = load(devanagari_candidates)
+    latin = load(latin_candidates)
+    if devanagari is None or latin is None:
+        raise RuntimeError(
+            "Required review fonts missing. Install fonts-noto-core and fonts-dejavu-core."
+        )
+    print("Review fonts:", devanagari_candidates[0], latin_candidates[0])
+    return latin, devanagari
+
+
+def draw_mixed_text(draw, xy, text, fonts, fill="black"):
+    latin, devanagari = fonts
+    x, y = xy
+    runs = []
+    current = ""
+    current_is_deva = None
+    for char in str(text):
+        code = ord(char)
+        is_deva = 0x0900 <= code <= 0x097F or 0xA8E0 <= code <= 0xA8FF
+        if current and is_deva != current_is_deva:
+            runs.append((current, current_is_deva))
+            current = ""
+        current += char
+        current_is_deva = is_deva
+    if current:
+        runs.append((current, current_is_deva))
+    for run, is_deva in runs:
+        font = devanagari if is_deva else latin
+        draw.text((x, y), run, fill=fill, font=font)
+        x += draw.textlength(run, font=font)
 
 
 def make_sheet(entries, output_path, title):
-    font = review_font(14)
+    fonts = review_fonts(14)
     groups = [entries[i:i + 12] for i in range(0, len(entries), 12)] or [[]]
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -152,7 +179,7 @@ def make_sheet(entries, output_path, title):
         rows = max(1, (len(group) + COLS - 1) // COLS)
         sheet = Image.new("RGB", (COLS * TILE[0], rows * TILE[1] + 44), "white")
         draw = ImageDraw.Draw(sheet)
-        draw.text((12, 12), f"{title} — page {page}/{len(groups)}", fill="black", font=font)
+        draw_mixed_text(draw, (12, 12), f"{title} — page {page}/{len(groups)}", fonts)
         for i, entry in enumerate(group):
             x = (i % COLS) * TILE[0]
             y = 44 + (i // COLS) * TILE[1]
@@ -163,7 +190,7 @@ def make_sheet(entries, output_path, title):
                 sheet.paste(thumb, (x + (THUMB[0] - thumb.width) // 2, y))
             except Exception:
                 draw.rectangle((x + 8, y, x + TILE[0] - 8, y + THUMB[1]), outline="red", width=2)
-                draw.text((x + 18, y + 12), "IMAGE MISSING / UNREADABLE", fill="red", font=font)
+                draw_mixed_text(draw, (x + 18, y + 12), "IMAGE MISSING / UNREADABLE", fonts, fill="red")
             lines = [
                 f'{entry["file"]} | scene {entry["scene"]} beat {entry["beat"]}',
                 f'Subject: {entry.get("subject") or "unspecified"}',
@@ -173,7 +200,7 @@ def make_sheet(entries, output_path, title):
                 f'Scores: {json.dumps(entry.get("identity_scores") or {}, ensure_ascii=False)}',
             ]
             for line_no, line in enumerate(lines):
-                draw.text((x + 8, y + THUMB[1] + 5 + line_no * 16), line[:76], fill="black", font=font)
+                draw_mixed_text(draw, (x + 8, y + THUMB[1] + 5 + line_no * 16), line[:76], fonts)
         page_path = output_path.with_name(f"{output_path.stem}_p{page:02d}{output_path.suffix}")
         sheet.save(page_path, quality=88)
         written.append(str(page_path))
