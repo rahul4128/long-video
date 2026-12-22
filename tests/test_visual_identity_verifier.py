@@ -67,6 +67,13 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertTrue(verdict["verified"])
         self.assertIn("karna", verdict["entities"])
 
+    def test_karna_excludes_deity_and_statue_substitutions(self):
+        from scripts.visual_identity_verifier import IDENTITY_EXCLUSIONS
+        exclusion = IDENTITY_EXCLUSIONS["karna"].casefold()
+        self.assertIn("shiva", exclusion)
+        self.assertIn("statue", exclusion)
+        self.assertIn("deity", exclusion)
+
     def test_every_visual_matcher_identity_has_a_verifier_prompt(self):
         from visual_matcher import ENTITY_ALIASES
         from scripts.visual_identity_verifier import IDENTITY_PROMPTS
