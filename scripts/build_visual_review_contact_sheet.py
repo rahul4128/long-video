@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps, features
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out" / "visual_review"
@@ -106,24 +106,40 @@ def build_entries(format_name, props, identity_report, alignment_report):
 
 
 def review_font(size=14):
-    # GitHub runner images can place Noto fonts in different directories.
-    # Search installed fonts so Devanagari narration remains readable in review sheets.
+    # Devanagari needs both a script-capable font and complex-text shaping.
+    # Pillow's BASIC layout can silently draw incorrect glyphs on some runners.
+    if not features.check_feature("raqm"):
+        raise RuntimeError(
+            "Pillow was built without libraqm; refusing to create unreadable "
+            "Devanagari review sheets. Install a Pillow build with RAQM support."
+        )
+    fonts_root = Path("/usr/share/fonts")
+    preferred_names = (
+        "NotoSansDevanagari-Regular.ttf",
+        "NotoSansDevanagariUI-Regular.ttf",
+        "Lohit-Devanagari.ttf",
+    )
     candidates = [
         Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/truetype/lohit-devanagari/Lohit-Devanagari.ttf"),
     ]
-    fonts_root = Path("/usr/share/fonts")
     if fonts_root.is_dir():
-        candidates.extend(fonts_root.rglob("NotoSansDevanagari-Regular.ttf"))
-        candidates.extend(fonts_root.rglob("NotoSans-Regular.ttf"))
-        candidates.extend(fonts_root.rglob("DejaVuSans.ttf"))
+        for name in preferred_names:
+            candidates.extend(fonts_root.rglob(name))
+    seen = set()
     for font_path in candidates:
-        if font_path.is_file():
-            try:
-                return ImageFont.truetype(str(font_path), size)
-            except OSError:
-                continue
-    return ImageFont.load_default()
+        if font_path in seen or not font_path.is_file():
+            continue
+        seen.add(font_path)
+        try:
+            return ImageFont.truetype(
+                str(font_path), size, layout_engine=ImageFont.Layout.RAQM
+            )
+        except OSError:
+            continue
+    raise RuntimeError(
+        "No supported Devanagari font found. Install fonts-noto-core or fonts-deva."
+    )
 
 
 def make_sheet(entries, output_path, title):
