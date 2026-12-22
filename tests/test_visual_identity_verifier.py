@@ -102,6 +102,27 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertTrue(verdict["reviewRequired"])
         self.assertEqual(verdict["reviewRequiredEntities"], ["vidur"])
 
+    def test_ambiguous_kunti_is_flagged_for_human_review_not_hard_blocked(self):
+        verdict = verify_named_identity(
+            self.image, "Kunti comforts the Pandavas in the palace",
+            entities=["Kunti"],
+            scorer=lambda path, prompts: [24.5, 28.5, 17.0],
+        )
+        self.assertTrue(verdict["verified"])
+        self.assertEqual(verdict["status"], "manual_review")
+        self.assertTrue(verdict["reviewRequired"])
+        self.assertEqual(verdict["reviewRequiredEntities"], ["kunti"])
+        self.assertEqual(verdict["scores"]["kunti"]["verificationMode"], "curated_identity")
+
+    def test_strong_kunti_mismatch_remains_blocked(self):
+        verdict = verify_named_identity(
+            self.image, "Kunti comforts the Pandavas in the palace",
+            entities=["Kunti"],
+            scorer=lambda path, prompts: [12.0, 29.0, 17.0],
+        )
+        self.assertFalse(verdict["verified"])
+        self.assertEqual(verdict["reason"], "identity_score_below_threshold")
+
     def test_strong_vidur_mismatch_remains_blocked(self):
         verdict = verify_named_identity(
             self.image, "Vidur advises the king in Hastinapur",
