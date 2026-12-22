@@ -94,19 +94,6 @@ jobs:
           python -m unittest discover -s tests -p 'test_label_visual_alignment_report.py' -v
           python scripts/label_visual_alignment_report.py
 
-      - name: Test and build narration-linked Long/Shorts visual review sheets
-        run: |
-          python -m unittest discover -s tests -p 'test_build_visual_review_contact_sheet.py' -v
-          python scripts/build_visual_review_contact_sheet.py
-
-      - name: Upload visual review contact sheets and narration ledger
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-review-contact-sheets-${{ github.run_id }}
-          path: out/visual_review/
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Rebuild props from existing assets only
         run: python scripts/recover_partial_assets.py
 
@@ -124,6 +111,19 @@ jobs:
           npm install --no-audit --no-fund
           sudo apt-get update -qq -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" -o Dir::Etc::sourceparts="-" -o APT::Get::List-Cleanup="0"
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-deva
+
+      - name: Test and build narration-linked Long/Shorts visual review sheets
+        run: |
+          python -m unittest discover -s tests -p 'test_build_visual_review_contact_sheet.py' -v
+          python scripts/build_visual_review_contact_sheet.py
+
+      - name: Upload visual review contact sheets and narration ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-review-contact-sheets-${{ github.run_id }}
+          path: out/visual_review/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Configure the same duration policy used by the original render pipeline
         run: |
