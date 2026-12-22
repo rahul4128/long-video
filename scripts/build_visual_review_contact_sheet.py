@@ -98,7 +98,8 @@ def build_entries(format_name, props, identity_report, alignment_report):
 
 
 def make_sheet(entries, output_path, title):
-    font = ImageFont.load_default()
+    font_path = Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf")
+    font = ImageFont.truetype(str(font_path), 14) if font_path.is_file() else ImageFont.load_default()
     groups = [entries[i:i + 12] for i in range(0, len(entries), 12)] or [[]]
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
