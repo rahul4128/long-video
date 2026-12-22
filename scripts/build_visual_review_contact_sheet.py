@@ -1,0 +1,174 @@
+"""Build human-review contact sheets and a narration-linked ledger for AI visuals."""
+import argparse
+import json
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "out" / "visual_review"
+IMAGE_ROOT = ROOT / "public" / "images"
+THUMB = (360, 220)
+TILE = (390, 340)
+COLS = 3
+
+
+def load_json(path, default):
+    path = Path(path)
+    if not path.is_file():
+        return default
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def index_report(report, key="issues"):
+    return {
+        Path(str(item.get("file") or "")).name: item
+        for item in (report.get(key) or [])
+        if isinstance(item, dict) and item.get("file")
+    }
+
+
+def build_entries(format_name, props, identity_report, alignment_report):
+    identity = {}
+    for item in identity_report.get(format_name, {}).get("reviewRequired", []):
+        identity[Path(str(item.get("file") or "")).name] = item
+    for item in identity_report.get(format_name, {}).get("blocked", []):
+        identity[Path(str(item.get("file") or "")).name] = item
+    alignment = index_report(alignment_report)
+    scenes = props.get("scenes", props) if isinstance(props, dict) else props
+    entries = []
+    for scene_index, scene in enumerate(scenes or [], 1):
+        beats = {
+            int(beat.get("beatIndex") or i + 1): beat
+            for i, beat in enumerate(scene.get("visualBeats") or [])
+            if isinstance(beat, dict)
+        }
+        for shot_index, shot in enumerate(scene.get("shots") or [], 1):
+            if not isinstance(shot, dict) or shot.get("type") != "image":
+                continue
+            filename = Path(str(shot.get("file") or "")).name
+            if not filename:
+                continue
+            beat_no = int(shot.get("beatIndex") or shot_index)
+            beat = beats.get(beat_no, {})
+            identity_item = identity.get(filename, {})
+            alignment_item = alignment.get(filename, {})
+            identity_scores = identity_item.get("scores") or {}
+            identity_summary = {}
+            for name, scores in identity_scores.items():
+                identity_summary[name] = {
+                    "expected": scores.get("expected_score"),
+                    "rival": scores.get("strongest_rival_score"),
+                    "margin": scores.get("margin"),
+                }
+            entries.append({
+                "format": format_name,
+                "scene": int(scene.get("scene_number") or scene_index),
+                "shot": shot_index,
+                "beat": beat_no,
+                "file": filename,
+                "source": shot.get("source"),
+                "subject": shot.get("subject") or beat.get("subject"),
+                "action": beat.get("action") or shot.get("action"),
+                "setting": beat.get("setting") or shot.get("setting"),
+                "narration": shot.get("narrationCue") or beat.get("narrationText") or scene.get("narration_chunk", ""),
+                "identity_status": (
+                    "manual_review" if identity_item.get("entities") or identity_item.get("reviewRequiredEntities")
+                    else "blocked" if identity_item else "not_flagged_by_recheck"
+                ),
+                "identity_entities": identity_item.get("entities") or identity_item.get("reviewRequiredEntities") or [],
+                "identity_scores": identity_summary,
+                "scene_action_status": (
+                    (alignment_item.get("sceneActionVerification") or {}).get("status")
+                    or (shot.get("sceneActionVerification") or {}).get("status")
+                    or "not_reported"
+                ),
+                "scene_action_scores": (
+                    alignment_item.get("sceneActionScores")
+                    or {
+                        "expected": (shot.get("sceneActionVerification") or {}).get("expected_score"),
+                        "rival": (shot.get("sceneActionVerification") or {}).get("strongest_rival_score"),
+                        "margin": (shot.get("sceneActionVerification") or {}).get("margin"),
+                    }
+                ),
+                "review_reason": alignment_item.get("reason") or identity_item.get("reason") or "",
+                "image_path": str(IMAGE_ROOT / filename),
+            })
+    return entries
+
+
+def make_sheet(entries, output_path, title):
+    font = ImageFont.load_default()
+    groups = [entries[i:i + 12] for i in range(0, len(entries), 12)] or [[]]
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    written = []
+    for page, group in enumerate(groups, 1):
+        rows = max(1, (len(group) + COLS - 1) // COLS)
+        sheet = Image.new("RGB", (COLS * TILE[0], rows * TILE[1] + 44), "white")
+        draw = ImageDraw.Draw(sheet)
+        draw.text((12, 12), f"{title} — page {page}/{len(groups)}", fill="black", font=font)
+        for i, entry in enumerate(group):
+            x = (i % COLS) * TILE[0]
+            y = 44 + (i // COLS) * TILE[1]
+            image_path = Path(entry["image_path"])
+            try:
+                with Image.open(image_path) as source:
+                    thumb = ImageOps.contain(source.convert("RGB"), THUMB)
+                sheet.paste(thumb, (x + (THUMB[0] - thumb.width) // 2, y))
+            except Exception:
+                draw.rectangle((x + 8, y, x + TILE[0] - 8, y + THUMB[1]), outline="red", width=2)
+                draw.text((x + 18, y + 12), "IMAGE MISSING / UNREADABLE", fill="red", font=font)
+            lines = [
+                f'{entry["file"]} | scene {entry["scene"]} beat {entry["beat"]}',
+                f'Subject: {entry.get("subject") or "unspecified"}',
+                f'Identity: {entry["identity_status"]} | Action: {entry["scene_action_status"]}',
+                f'Narration: {entry.get("narration") or ""}',
+                f'Action/setting: {entry.get("action") or ""} / {entry.get("setting") or ""}',
+                f'Scores: {json.dumps(entry.get("identity_scores") or {}, ensure_ascii=False)}',
+            ]
+            for line_no, line in enumerate(lines):
+                draw.text((x + 8, y + THUMB[1] + 5 + line_no * 16), line[:76], fill="black", font=font)
+        page_path = output_path.with_name(f"{output_path.stem}_p{page:02d}{output_path.suffix}")
+        sheet.save(page_path, quality=88)
+        written.append(str(page_path))
+    return written
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--long-props", default="out/partial_props_long.json")
+    parser.add_argument("--shorts-props", default="out/partial_props_shorts.json")
+    parser.add_argument("--identity-report", default="out/partial_visual_identity_recheck.json")
+    parser.add_argument("--alignment-report", default="out/visual_story_alignment_report.json")
+    args = parser.parse_args()
+    identity = load_json(args.identity_report, {})
+    alignment = load_json(args.alignment_report, {})
+    all_entries = []
+    outputs = {}
+    for name, path in (("long", args.long_props), ("shorts", args.shorts_props)):
+        props = load_json(path, {})
+        entries = build_entries(name, props, identity, alignment)
+        all_entries.extend(entries)
+        outputs[name] = make_sheet(entries, OUT / f"{name}_contact_sheet.jpg", f"{name.title()} visual review")
+    ledger = {
+        "status": "human_review_required",
+        "publication_allowed": False,
+        "entry_count": len(all_entries),
+        "contact_sheets": outputs,
+        "entries": all_entries,
+        "instruction": "Compare each image with its narration, named subject, action and setting. Do not treat CLIP scores or prompts as visual proof.",
+    }
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "visual_review_ledger.json").write_text(
+        json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(json.dumps({
+        "status": ledger["status"], "entries": len(all_entries),
+        "long_pages": len(outputs["long"]), "shorts_pages": len(outputs["shorts"]),
+        "publication_allowed": False,
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
