@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/recover-today-existing-assets.yml
       - scripts/verify_partial_visual_identities.py
+      - scripts/build_identity_review_queue.py
+      - tests/test_build_identity_review_queue.py
       - scripts/build_visual_review_contact_sheet.py
       - tests/test_build_visual_review_contact_sheet.py
       - scripts/label_visual_alignment_report.py
@@ -80,12 +82,20 @@ jobs:
       - name: Recheck existing images with corrected named-identity verifier
         run: python scripts/verify_partial_visual_identities.py
 
-      - name: Upload identity recheck report for diagnostics
+      - name: Build hash-pinned human identity review queue
+        run: |
+          python -m unittest discover -s tests -p 'test_build_identity_review_queue.py' -v
+          python scripts/build_identity_review_queue.py
+
+      - name: Upload identity recheck report and editable review queue
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: partial-identity-recheck-${{ github.run_id }}
-          path: out/partial_visual_identity_recheck.json
+          path: |
+            out/partial_visual_identity_recheck.json
+            out/identity_review_queue.csv
+            out/identity_review_queue.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -190,6 +200,8 @@ jobs:
             out/thumbnail.jpg
             out/thumbnail_shorts_final.jpg
             out/partial_visual_identity_recheck.json
+            out/identity_review_queue.csv
+            out/identity_review_queue.json
             out/visual_story_alignment_report.json
             out/recovery_visual_review_status.json
             out/partial_recovery_manifest.json
