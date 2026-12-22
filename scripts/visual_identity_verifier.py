@@ -105,7 +105,7 @@ IDENTITY_EXCLUSIONS = {
     "durga": "NOT Parvati in a non-warrior depiction, NOT Lakshmi, NOT Saraswati",
     "kartikeya": "NOT Ganesha, NOT Hanuman, NOT a generic child",
     "arjuna": "NOT Krishna, NOT Buddha, NOT a monk; Arjuna is a human warrior",
-    "karna": "NOT Arjuna, NOT Krishna, NOT Buddha; Karna is a human warrior",
+    "karna": "NOT Arjuna, NOT Krishna, NOT Buddha, NOT Shiva, NOT a deity, NOT a statue or idol; Karna is a living human Mahabharata warrior wearing golden kavacha and kundala, not divine iconography",
     "draupadi": "NOT Sita, NOT Radha, NOT a generic woman",
     "kunti": "NOT Draupadi, NOT Gandhari, NOT a goddess, NOT a generic unrelated woman; Kunti is the mature maternal figure and mother of the Pandavas",
     "bhishma": "NOT Drona, NOT a young warrior, NOT a deity",
