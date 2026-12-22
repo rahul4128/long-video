@@ -5,6 +5,7 @@ on:
     branches:
       - visual-director-v2
     paths:
+      - .github/workflows/recover-today-existing-assets.yml
       - scripts/verify_partial_visual_identities.py
       - scripts/build_visual_review_contact_sheet.py
       - tests/test_build_visual_review_contact_sheet.py
