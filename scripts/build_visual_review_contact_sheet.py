@@ -146,8 +146,8 @@ def make_sheet(entries, output_path, title):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--long-props", default="out/partial_props_long.json")
-    parser.add_argument("--shorts-props", default="out/partial_props_shorts.json")
+    parser.add_argument("--long-props", default="public/props.json")
+    parser.add_argument("--shorts-props", default="public/props_shorts.json")
     parser.add_argument("--identity-report", default="out/partial_visual_identity_recheck.json")
     parser.add_argument("--alignment-report", default="out/visual_story_alignment_report.json")
     args = parser.parse_args()
