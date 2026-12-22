@@ -22,6 +22,18 @@ class VisualIdentityVerifierTests(unittest.TestCase):
         self.assertTrue(verdict["verified"])
         self.assertEqual(verdict["reason"], "contrastive_identity_match")
 
+    def test_krishna_identity_prompts_require_distinctive_iconography(self):
+        from scripts.visual_identity_verifier import (
+            IDENTITY_DESCRIPTIONS, IDENTITY_EXCLUSIONS, IDENTITY_PROMPTS,
+        )
+        expected = IDENTITY_PROMPTS["krishna"][0].casefold()
+        self.assertIn("blue-skinned", expected)
+        self.assertIn("peacock-feather mukut", expected)
+        self.assertIn("yellow pitambara", expected)
+        self.assertIn("karna", IDENTITY_PROMPTS["krishna"][1].casefold())
+        self.assertIn("peacock-feather mukut", IDENTITY_DESCRIPTIONS["krishna"].casefold())
+        self.assertIn("not karna", IDENTITY_EXCLUSIONS["krishna"].casefold())
+
     def test_buddha_image_misidentified_as_krishna_is_blocked(self):
         verdict = verify_named_identity(
             self.image, "Lord Krishna advises Arjuna",
