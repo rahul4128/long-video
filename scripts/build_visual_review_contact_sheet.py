@@ -105,9 +105,29 @@ def build_entries(format_name, props, identity_report, alignment_report):
     return entries
 
 
+def review_font(size=14):
+    # GitHub runner images can place Noto fonts in different directories.
+    # Search installed fonts so Devanagari narration remains readable in review sheets.
+    candidates = [
+        Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    ]
+    fonts_root = Path("/usr/share/fonts")
+    if fonts_root.is_dir():
+        candidates.extend(fonts_root.rglob("NotoSansDevanagari-Regular.ttf"))
+        candidates.extend(fonts_root.rglob("NotoSans-Regular.ttf"))
+        candidates.extend(fonts_root.rglob("DejaVuSans.ttf"))
+    for font_path in candidates:
+        if font_path.is_file():
+            try:
+                return ImageFont.truetype(str(font_path), size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
 def make_sheet(entries, output_path, title):
-    font_path = Path("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf")
-    font = ImageFont.truetype(str(font_path), 14) if font_path.is_file() else ImageFont.load_default()
+    font = review_font(14)
     groups = [entries[i:i + 12] for i in range(0, len(entries), 12)] or [[]]
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
