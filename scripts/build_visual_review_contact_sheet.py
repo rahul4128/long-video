@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out" / "visual_review"
 IMAGE_ROOT = ROOT / "public" / "images"
 THUMB = (360, 220)
-TILE = (390, 340)
+TILE = (390, 440)
 COLS = 3
 
 
@@ -147,6 +147,24 @@ def review_fonts(size=14):
     return latin, devanagari
 
 
+def mixed_text_width(draw, text, fonts):
+    latin, devanagari = fonts
+    width = 0
+    current = ""
+    current_is_deva = None
+    for char in str(text):
+        code = ord(char)
+        is_deva = 0x0900 <= code <= 0x097F or 0xA8E0 <= code <= 0xA8FF
+        if current and is_deva != current_is_deva:
+            width += draw.textlength(current, font=devanagari if current_is_deva else latin)
+            current = ""
+        current += char
+        current_is_deva = is_deva
+    if current:
+        width += draw.textlength(current, font=devanagari if current_is_deva else latin)
+    return width
+
+
 def draw_mixed_text(draw, xy, text, fonts, fill="black"):
     latin, devanagari = fonts
     x, y = xy
@@ -169,8 +187,27 @@ def draw_mixed_text(draw, xy, text, fonts, fill="black"):
         x += draw.textlength(run, font=font)
 
 
+def wrap_mixed_text(draw, text, fonts, max_width, max_lines=None):
+    words = str(text).split()
+    lines = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and mixed_text_width(draw, candidate, fonts) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    if max_lines is not None and len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = lines[-1].rstrip(" .") + " …"
+    return lines or [""]
+
+
 def make_sheet(entries, output_path, title):
-    fonts = review_fonts(14)
+    fonts = review_fonts(13)
     groups = [entries[i:i + 12] for i in range(0, len(entries), 12)] or [[]]
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -191,16 +228,25 @@ def make_sheet(entries, output_path, title):
             except Exception:
                 draw.rectangle((x + 8, y, x + TILE[0] - 8, y + THUMB[1]), outline="red", width=2)
                 draw_mixed_text(draw, (x + 18, y + 12), "IMAGE MISSING / UNREADABLE", fonts, fill="red")
-            lines = [
-                f'{entry["file"]} | scene {entry["scene"]} beat {entry["beat"]}',
-                f'Subject: {entry.get("subject") or "unspecified"}',
-                f'Identity: {entry["identity_status"]} | Action: {entry["scene_action_status"]}',
-                f'Narration: {entry.get("narration") or ""}',
-                f'Action/setting: {entry.get("action") or ""} / {entry.get("setting") or ""}',
-                f'Scores: {json.dumps(entry.get("identity_scores") or {}, ensure_ascii=False)}',
+
+            fields = [
+                (f'{entry["file"]} | scene {entry["scene"]} beat {entry["beat"]}', 2),
+                (f'Subject: {entry.get("subject") or "unspecified"}', 2),
+                (f'Identity: {entry["identity_status"]} | Action: {entry["scene_action_status"]}', 2),
+                (f'Narration: {entry.get("narration") or ""}', 3),
+                (f'Action/setting: {entry.get("action") or ""} / {entry.get("setting") or ""}', 2),
+                (f'Scores: {json.dumps(entry.get("identity_scores") or {}, ensure_ascii=False)}', 2),
             ]
-            for line_no, line in enumerate(lines):
-                draw_mixed_text(draw, (x + 8, y + THUMB[1] + 5 + line_no * 16), line[:76], fonts)
+            text_y = y + THUMB[1] + 8
+            for value, max_lines in fields:
+                wrapped = wrap_mixed_text(draw, value, fonts, TILE[0] - 18, max_lines)
+                for line in wrapped:
+                    if text_y + 17 > y + TILE[1] - 6:
+                        break
+                    draw_mixed_text(draw, (x + 9, text_y), line, fonts)
+                    text_y += 17
+                if text_y + 17 > y + TILE[1] - 6:
+                    break
         page_path = output_path.with_name(f"{output_path.stem}_p{page:02d}{output_path.suffix}")
         sheet.save(page_path, quality=88)
         written.append(str(page_path))
