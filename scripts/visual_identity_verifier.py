@@ -13,9 +13,9 @@ from visual_matcher import extract_visual_requirements
 # Contrastive candidates intentionally include common confusions.
 IDENTITY_PROMPTS = {
     "krishna": [
-        "A devotional painting or statue depicting Lord Krishna, the Hindu deity, blue-skinned, with a peacock feather or flute.",
-        "A statue or painting of Gautama Buddha, the Buddhist spiritual teacher.",
-        "A generic Indian man or warrior, not a deity.",
+        "Lord Krishna as the blue-skinned divine charioteer and counselor from the Mahabharata, unmistakable peacock-feather mukut, yellow pitambara garments, subtle divine aura; clearly a deity, not a human warrior.",
+        "Karna (Radheya), a human Mahabharata warrior with golden kavacha and kundala, or a generic crowned Indian warrior; no blue skin, no peacock-feather mukut, not Krishna.",
+        "Gautama Buddha, the Buddhist spiritual teacher in monastic robes with ushnisha, not Krishna.",
     ],
     "rama": [
         "A devotional painting or statue depicting Lord Rama, the Hindu deity, with bow and arrow.",
@@ -67,7 +67,7 @@ IDENTITY_PROMPTS = {
 # Descriptions are shared with the targeted regeneration path so every
 # character recognised by visual_matcher can be regenerated consistently.
 IDENTITY_DESCRIPTIONS = {
-    "krishna": "Lord Krishna, blue-skinned Hindu deity with peacock feather and flute",
+    "krishna": "Lord Krishna as the blue-skinned divine charioteer and counselor from the Mahabharata, unmistakable peacock-feather mukut, yellow pitambara garments, subtle divine aura; distinct from human warriors Karna and Arjuna",
     "buddha": "Gautama Buddha, the historical Buddhist teacher, seated or standing in monastic robes with ushnisha",
     "radha": "Radha, the adult woman and beloved of Lord Krishna, traditional Braj attire",
     "vidur": "Vidura (Vidur), wise adult male royal minister and counselor from the Mahabharata, simple cream or white dhoti and shawl, modest ornaments, calm thoughtful expression, human court minister, not a deity",
@@ -89,7 +89,7 @@ IDENTITY_DESCRIPTIONS = {
     "bhishma": "Bhishma, elderly Mahabharata warrior with white beard, white hair and ancient armour",
 }
 IDENTITY_EXCLUSIONS = {
-    "krishna": "NOT Gautama Buddha, NOT a generic monk, NOT another deity",
+    "krishna": "NOT Karna, NOT Arjuna, NOT a generic crowned warrior, NOT Gautama Buddha; Krishna must retain blue skin, peacock-feather mukut and yellow pitambara",
     "buddha": "NOT Lord Krishna, NOT another Hindu deity, NOT a generic monk without Buddha iconography",
     "radha": "NOT Sita, NOT Draupadi, NOT a generic woman",
     "vidur": "NOT Duryodhana, NOT Dhritarashtra, NOT Krishna, NOT Buddha, NOT a generic monk; Vidur is a human royal minister",
