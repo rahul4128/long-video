@@ -42,6 +42,11 @@ IDENTITY_PROMPTS = {
         "A different Mahabharata royal figure such as Duryodhana or Dhritarashtra, not Vidura, wearing elaborate royal crown and royal garments.",
         "A generic unrelated Indian man, warrior, monk or Hindu deity, not the wise Mahabharata minister Vidura.",
     ],
+    "kunti": [
+        "Kunti (Pritha), the adult mother of the Pandavas from the Mahabharata, a mature Indian queen or royal mother in a traditional modest ancient Indian sari, dignified maternal expression, dark hair, modest jewellery; human woman, not a goddess.",
+        "Draupadi, a different adult Mahabharata queen, not Kunti; younger royal woman in elaborate court attire.",
+        "A generic unrelated Indian woman or Hindu goddess, not Kunti from the Mahabharata.",
+    ],
     "draupadi": [
         "Draupadi (Panchali), the adult queen from the Mahabharata, a dignified Indian woman with long dark hair in historically inspired royal sari and modest royal jewellery, in an ancient Hastinapur court.",
         "Sita or Radha, a different named Indian epic woman, not Draupadi.",
@@ -80,6 +85,7 @@ IDENTITY_DESCRIPTIONS = {
     "arjuna": "Arjuna, adult Pandava warrior prince from Mahabharata, holding a bow",
     "karna": "Karna, adult Mahabharata warrior, golden kavacha and kundala, bow, royal ancient Indian armour",
     "draupadi": "Draupadi, adult queen from Mahabharata, traditional royal attire in an ancient palace",
+    "kunti": "Kunti (Pritha), mature adult mother of the Pandavas from the Mahabharata, dignified royal mother, traditional modest ancient Indian sari, maternal expression, human woman not a goddess",
     "bhishma": "Bhishma, elderly Mahabharata warrior with white beard, white hair and ancient armour",
 }
 IDENTITY_EXCLUSIONS = {
@@ -101,6 +107,7 @@ IDENTITY_EXCLUSIONS = {
     "arjuna": "NOT Krishna, NOT Buddha, NOT a monk; Arjuna is a human warrior",
     "karna": "NOT Arjuna, NOT Krishna, NOT Buddha; Karna is a human warrior",
     "draupadi": "NOT Sita, NOT Radha, NOT a generic woman",
+    "kunti": "NOT Draupadi, NOT Gandhari, NOT a goddess, NOT a generic unrelated woman; Kunti is the mature maternal figure and mother of the Pandavas",
     "bhishma": "NOT Drona, NOT a young warrior, NOT a deity",
 }
 
@@ -121,7 +128,7 @@ MIN_MARGIN = float(os.getenv("VISUAL_IDENTITY_MIN_MARGIN", "3.5"))
 # OpenCLIP cannot reliably distinguish several non-iconic Mahabharata
 # humans from one another. Borderline results for these figures are explicitly
 # sent to human review; only a strong mismatch remains a hard render blocker.
-HISTORICAL_HUMAN_IDENTITIES = {"vidur", "draupadi", "karna", "arjuna", "bhishma"}
+HISTORICAL_HUMAN_IDENTITIES = {"vidur", "draupadi", "karna", "arjuna", "bhishma", "kunti"}
 HISTORICAL_REVIEW_MIN_SCORE = 14.0
 HISTORICAL_REVIEW_MIN_MARGIN = -8.0
 
