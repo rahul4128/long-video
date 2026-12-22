@@ -89,6 +89,9 @@ class NamedIdentityRetryTests(unittest.TestCase):
         self.assertNotEqual(shot["file"], "original.jpg")
         self.assertTrue(shot["identityVerification"]["retryAccepted"])
         self.assertIn("NOT Gautama Buddha", prompts[0])
+        self.assertIn("peacock-feather mukut", prompts[0])
+        self.assertIn("yellow pitambara", prompts[0])
+        self.assertIn("NOT Karna", prompts[0])
         self.assertTrue(Path("public/images", shot["file"]).is_file())
 
     def test_new_story_character_is_regenerated_without_catalogue_entry(self):
