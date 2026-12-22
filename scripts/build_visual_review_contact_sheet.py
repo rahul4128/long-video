@@ -28,6 +28,14 @@ def index_report(report, key="issues"):
     }
 
 
+def verification_status(value):
+    if isinstance(value, dict):
+        return value.get("status") or value.get("result") or "not_reported"
+    if isinstance(value, str):
+        return value.strip() or "not_reported"
+    return "not_reported"
+
+
 def build_entries(format_name, props, identity_report, alignment_report):
     identity = {}
     for item in identity_report.get(format_name, {}).get("reviewRequired", []):
@@ -79,16 +87,16 @@ def build_entries(format_name, props, identity_report, alignment_report):
                 "identity_entities": identity_item.get("entities") or identity_item.get("reviewRequiredEntities") or [],
                 "identity_scores": identity_summary,
                 "scene_action_status": (
-                    (alignment_item.get("sceneActionVerification") or {}).get("status")
-                    or (shot.get("sceneActionVerification") or {}).get("status")
-                    or "not_reported"
+                    verification_status(alignment_item.get("sceneActionVerification"))
+                    if alignment_item.get("sceneActionVerification") is not None
+                    else verification_status(shot.get("sceneActionVerification"))
                 ),
                 "scene_action_scores": (
                     alignment_item.get("sceneActionScores")
                     or {
-                        "expected": (shot.get("sceneActionVerification") or {}).get("expected_score"),
-                        "rival": (shot.get("sceneActionVerification") or {}).get("strongest_rival_score"),
-                        "margin": (shot.get("sceneActionVerification") or {}).get("margin"),
+                        "expected": (shot.get("sceneActionVerification") or {}).get("expected_score") if isinstance(shot.get("sceneActionVerification"), dict) else None,
+                        "rival": (shot.get("sceneActionVerification") or {}).get("strongest_rival_score") if isinstance(shot.get("sceneActionVerification"), dict) else None,
+                        "margin": (shot.get("sceneActionVerification") or {}).get("margin") if isinstance(shot.get("sceneActionVerification"), dict) else None,
                     }
                 ),
                 "review_reason": alignment_item.get("reason") or identity_item.get("reason") or "",
