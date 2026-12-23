@@ -611,11 +611,11 @@ jobs:
       # Refresh Canva OAuth in the same job that generates scene images.
       # Do not expose the rotating refresh token to logs. Explicit opt-in only.
       - name: Install Canva OAuth dependency for image fallback
-        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images || vars.CANVA_IMAGE_FALLBACK_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images }}
         run: pip install pynacl
 
       - name: Authenticate Canva for image fallback and rotate refresh token
-        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images || vars.CANVA_IMAGE_FALLBACK_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images }}
         continue-on-error: true
         env:
           CANVA_CLIENT_ID: ${{ secrets.CANVA_CLIENT_ID }}
@@ -630,7 +630,7 @@ jobs:
         run: python scripts/refresh_canva_token.py
 
       - name: Save encrypted Canva access-token handoff for this run only
-        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images || vars.CANVA_IMAGE_FALLBACK_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images }}
         uses: actions/upload-artifact@v7
         with:
           name: canva-access-encrypted-${{ github.run_id }}
@@ -1295,7 +1295,7 @@ jobs:
       # An earlier asset job may have used & rotated Canva's single-use
       # refresh token, so never refresh the same snapshot again here.
       - name: Download encrypted Canva access-token from asset generation
-        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images || vars.CANVA_IMAGE_FALLBACK_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images }}
         continue-on-error: true
         uses: actions/download-artifact@v7
         with:
@@ -1303,7 +1303,7 @@ jobs:
           path: out
 
       - name: Reuse Canva access token without consuming refresh token twice
-        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images || vars.CANVA_IMAGE_FALLBACK_ENABLED == 'true' }}
+        if: ${{ github.event_name == 'repository_dispatch' || inputs.use_canva_images }}
         continue-on-error: true
         env:
           REPO_SECRETS_TOKEN: ${{ secrets.REPO_SECRETS_TOKEN }}
